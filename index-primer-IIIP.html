@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Despensa Familiar S.A. — Sistema de Gestión</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/JsBarcode/3.11.5/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+  :root{--green:#16a34a;--yellow:#ffcd00;--dark:#111118;}
+  *{font-family:'Inter',sans-serif;box-sizing:border-box;}
+  body{margin:0;background:#f5f5f7;}
+  .page{display:none;min-height:100vh;}
+  .page.active{display:flex;flex-direction:column;}
+  /* Splash */
+  #splash{background:var(--green);align-items:center;justify-content:center;position:relative;overflow:hidden;}
+  #splash .stripe{position:absolute;width:300%;height:80px;background:rgba(255,205,0,.2);transform:rotate(-45deg);animation:slide 14s linear infinite;}
+  #splash .stripe2{animation-delay:-7s;background:rgba(255,255,255,.07);}
+  @keyframes slide{from{top:-20%}to{top:130%}}
+  .pulse-dot{width:8px;height:8px;background:var(--yellow);border-radius:50%;display:inline-block;animation:pdot .8s ease-in-out infinite alternate;}
+  /* Nav */
+  nav{background:var(--green);border-bottom:4px solid var(--yellow);position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.25);}
+  nav .brand{font-weight:900;font-size:1.2rem;letter-spacing:-.5px;text-transform:uppercase;color:#fff;display:flex;align-items:center;gap:8px;}
+  nav .badge{background:var(--yellow);color:var(--green);padding:2px 8px;border-radius:4px;font-weight:900;transform:rotate(2deg);display:inline-block;}
+  nav a{color:rgba(255,255,255,.85);font-weight:700;text-decoration:none;display:flex;align-items:center;gap:6px;transition:.2s;padding:6px 10px;border-radius:6px;}
+  nav a:hover{color:var(--yellow);background:rgba(255,255,255,.1);}
+  .cart-badge{background:var(--yellow);color:var(--green);font-size:10px;font-weight:900;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-left:4px;}
+  /* Cards */
+  .card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+  .card-green-accent{border-bottom:4px solid var(--green);}
+  .card-yellow-accent{border-bottom:4px solid var(--yellow);}
+  /* Category chip */
+  .chip{padding:6px 16px;border-radius:999px;font-weight:700;font-size:.8rem;cursor:pointer;transition:.2s;white-space:nowrap;border:none;}
+  .chip.active{background:var(--yellow);color:var(--green);box-shadow:0 2px 8px rgba(255,205,0,.4);}
+  .chip.inactive{background:#fff;color:#666;border:1px solid #e5e7eb;}
+  .chip.inactive:hover{background:#f3f4f6;}
+  /* Product card */
+  .prod-card{transition:.25s;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+  .prod-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(22,163,74,.15);border-bottom:4px solid var(--yellow);}
+  /* Buttons */
+  .btn{padding:10px 20px;border-radius:8px;font-weight:800;font-size:.875rem;cursor:pointer;border:none;transition:.15s;display:inline-flex;align-items:center;gap:6px;letter-spacing:.3px;}
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--green);color:#fff;}
+  .btn-primary:hover{background:#15803d;}
+  .btn-yellow{background:var(--yellow);color:var(--green);}
+  .btn-yellow:hover{background:#f0c000;}
+  .btn-outline{background:#fff;color:var(--green);border:2px solid var(--green);}
+  .btn-outline:hover{background:rgba(22,163,74,.06);}
+  .btn-ghost{background:transparent;color:#555;border:1px solid #e5e7eb;}
+  .btn-ghost:hover{background:#f3f4f6;}
+  .btn-green{background:#16a34a;color:#fff;}
+  .btn-green:hover{background:#15803d;}
+  .btn-destructive{background:#dc2626;color:#fff;}
+  .btn-destructive:hover{background:#b91c1c;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  /* Input */
+  .inp{width:100%;padding:10px 14px;border:2px solid #e5e7eb;border-radius:8px;font-size:.9rem;font-weight:600;outline:none;transition:.2s;}
+  .inp:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(22,163,74,.1);}
+  select.inp option{font-weight:600;}
+  /* Modal */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:center;justify-content:center;padding:16px;}
+  .modal-bg.open{display:flex;}
+  .modal{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .modal-header{background:var(--green);color:#fff;padding:20px 24px;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:center;}
+  .modal-header h3{font-weight:900;font-size:1.1rem;letter-spacing:.5px;}
+  .modal-body{padding:24px;}
+  /* IDE (Admin) */
+  .ide{background:#1e1e2e;border-radius:12px;overflow:hidden;}
+  .ide-header{background:linear-gradient(90deg,#14532d,#16a34a);padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+  .ide-toolbar{background:#252535;padding:10px 16px;border-bottom:1px solid #353548;display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+  .ide-select{background:#1e1e2e;border:1px solid #353548;color:#ccc;padding:5px 12px;border-radius:999px;font-size:.8rem;outline:none;}
+  .ide-select:focus{border-color:var(--yellow);}
+  .ide-search{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);color:#fff;padding:7px 12px 7px 36px;border-radius:8px;font-size:.85rem;outline:none;width:220px;}
+  .ide-search::placeholder{color:rgba(255,255,255,.4);}
+  .ide-search:focus{border-color:var(--yellow);}
+  /* Admin tab */
+  .tab-btn{padding:12px 16px;font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;border:none;background:transparent;cursor:pointer;border-bottom:3px solid transparent;transition:.2s;display:flex;align-items:center;gap:6px;color:#888;}
+  .tab-btn.active{border-bottom-color:var(--green);color:var(--green);}
+  .tab-btn:hover:not(.active){color:#333;border-bottom-color:#e5e7eb;}
+  /* KPI */
+  .kpi{background:#1e1e2e;border-radius:10px;padding:20px;color:#fff;}
+  /* Stepper */
+  .step-circle{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem;transition:.3s;}
+  .step-circle.done{background:var(--green);color:#fff;}
+  .step-circle.pending{background:#f3f4f6;color:#aaa;border:2px solid #e5e7eb;}
+  /* Receipts */
+  .receipt{font-family:'Courier New',monospace;background:#fff;border:2px dashed #ccc;border-radius:8px;padding:24px;}
+  /* Store map */
+  .aisle-cell{border:1px solid #e5e7eb;border-radius:6px;padding:8px;text-align:center;font-size:.7rem;font-weight:700;cursor:default;transition:.2s;}
+  .aisle-cell.highlight{background:var(--yellow);color:var(--green);border-color:var(--green);transform:scale(1.07);box-shadow:0 4px 16px rgba(255,205,0,.5);}
+  .aisle-cell.alert-cell{background:#fee2e2;color:#dc2626;border-color:#dc2626;animation:alertPulse 1.2s ease-in-out infinite;}
+  @keyframes alertPulse{0%,100%{opacity:1}50%{opacity:.6}}
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:.875rem;}
+  th{font-weight:800;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;padding:12px 14px;text-align:left;border-bottom:2px solid #f3f4f6;color:#888;}
+  td{padding:11px 14px;border-bottom:1px solid #f9fafb;vertical-align:middle;}
+  tr:hover td{background:#fafafa;}
+  /* Animations */
+  @keyframes fadeInUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes zoomIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .fade-in{animation:fadeInUp .35s ease both;}
+  .zoom-in{animation:zoomIn .3s ease both;}
+  .spinner{width:20px;height:20px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;}
+  /* OTP input */
+  .otp-input{width:120px;text-align:center;font-size:1.8rem;font-weight:900;letter-spacing:.5em;border:3px solid #e5e7eb;border-radius:10px;padding:12px;outline:none;transition:.2s;}
+  .otp-input:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(22,163,74,.1);}
+  /* Card input formatting */
+  .card-num-preview{font-size:1.4rem;font-weight:900;letter-spacing:.12em;font-family:'Courier New',monospace;color:#1e293b;background:#f8fafc;padding:12px 16px;border-radius:8px;border:2px solid #e2e8f0;margin:8px 0;}
+  /* Cleanup alert banner */
+  #cleanup-banner{display:none;position:fixed;top:68px;left:0;right:0;z-index:90;background:#dc2626;color:#fff;padding:10px 20px;text-align:center;font-weight:800;font-size:.9rem;border-bottom:3px solid #fca5a5;animation:fadeInUp .3s ease;}
+  #cleanup-banner.visible{display:block;}
+  /* Music btn */
+  .music-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:5px;transition:.2s;}
+  .music-btn:hover{background:rgba(255,255,255,.25);}
+  /* Tagline fijo en el nav */
+  .nav-tagline{display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.15);color:var(--yellow);font-size:.72rem;font-weight:800;letter-spacing:.5px;padding:3px 10px;border-radius:99px;text-transform:uppercase;white-space:nowrap;}
+  /* Featured carousel (Ofertas / Más Vendidos) */
+  #carrusel{scroll-behavior:smooth;}
+  .carrusel-wrap{position:relative;}
+  .carrusel-nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid var(--green);color:var(--green);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:5;font-weight:900;transition:.2s;}
+  .carrusel-nav:hover{background:var(--green);color:#fff;}
+  .carrusel-nav.prev{left:-6px;}
+  .carrusel-nav.next{right:-6px;}
+  .offer-badge{position:absolute;top:10px;right:10px;background:#dc2626;color:#fff;font-size:.62rem;font-weight:900;padding:3px 8px;border-radius:99px;letter-spacing:.3px;box-shadow:0 2px 6px rgba(220,38,38,.4);}
+  /* Loyalty banner */
+  .loyalty-banner{background:linear-gradient(135deg,#052e16,#14532d);border-radius:14px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#fff;border:2px solid var(--yellow);}
+  /* Voice mic button */
+  .mic-btn{background:#fff;border:2px solid var(--green);color:var(--green);width:38px;height:38px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;transition:.2s;flex-shrink:0;}
+  .mic-btn:hover{background:rgba(22,163,74,.08);}
+  .mic-btn.listening{background:#dc2626;border-color:#dc2626;color:#fff;animation:alertPulse 1s ease-in-out infinite;}
+  .voice-toggle-btn{background:none;border:none;color:#fff;font-size:1rem;cursor:pointer;opacity:.85;transition:.2s;}
+  .voice-toggle-btn:hover{opacity:1;}
+  .voice-toggle-btn.off{opacity:.4;}
+  @media (max-width:720px){ .nav-tagline{display:none;} }
+</style>
+</head>
+<body>
+
+<!-- ========================== CLEANUP BANNER ========================== -->
+<div id="cleanup-banner">
+  <span id="cleanup-banner-text">⚠️ Alerta de Limpieza Activa</span>
+  <button onclick="goTo('admin');adminLogin();setTimeout(()=>switchTab('cleanup'),200);" style="margin-left:16px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;padding:3px 10px;border-radius:4px;cursor:pointer;font-weight:800;font-size:.8rem;">Ver detalles</button>
+</div>
+
+<!-- ========================== SPLASH ========================== -->
+<div id="splash" class="page active">
+  <div class="stripe"></div>
+  <div class="stripe stripe2"></div>
+  <div style="position:relative;z-index:10;text-align:center;padding:32px;">
+    <div id="splash-logo" style="opacity:0;transform:scale(.7);transition:all .8s cubic-bezier(.34,1.56,.64,1);">
+      <h1 style="font-size:clamp(2.5rem,10vw,6rem);font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:-2px;line-height:1;margin-bottom:8px;">DESPENSA</h1>
+      <h1 style="font-size:clamp(2.5rem,10vw,6rem);font-weight:900;color:var(--yellow);text-transform:uppercase;letter-spacing:-2px;line-height:1;">FAMILIAR S.A.</h1>
+    </div>
+    <p id="splash-sub" style="opacity:0;transition:opacity .6s .5s;color:rgba(255,255,255,.9);font-size:1.3rem;font-weight:600;letter-spacing:.5px;margin:24px 0 40px;">Tu Despensa de Confianza — Honduras</p>
+    <button id="splash-btn" onclick="goTo('catalog')" style="opacity:0;transition:all .5s .8s;background:var(--yellow);color:var(--green);font-size:1.25rem;font-weight:900;padding:18px 40px;border-radius:8px;border:none;cursor:pointer;text-transform:uppercase;letter-spacing:1px;display:inline-flex;align-items:center;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.2);">
+      🛒 INGRESAR A LA TIENDA →
+    </button>
+    <p style="opacity:0;color:rgba(255,255,255,.45);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:3px;margin-top:28px;transition:opacity .5s 1.2s;" id="splash-hint">Iniciando sistema<span id="dots"></span></p>
+  </div>
+</div>
+
+<!-- ========================== NAV (shared) ========================== -->
+<nav id="main-nav" style="display:none;">
+  <div style="max-width:1280px;margin:0 auto;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between;">
+    <a href="#" onclick="goTo('catalog');return false;" class="brand">
+      <span class="badge">DF</span> DESPENSA FAMILIAR
+      <span class="nav-tagline">🌿 Frescura Garantizada</span>
+    </a>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <a href="#" onclick="goTo('catalog');return false;">🏪 Catálogo</a>
+      <a href="#" onclick="goTo('bienestar');return false;">🩺 Bienestar</a>
+      <a href="#" onclick="goTo('checkout');return false;">
+        🛒 Caja
+        <span id="cart-badge" class="cart-badge" style="display:none;">0</span>
+      </a>
+      <a href="#" onclick="adminLogin();return false;">⚙️ Admin</a>
+      <button id="music-toggle-btn" class="music-btn" onclick="toggleMusic()" title="Música de fondo">🔊 Música</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ========================== CATALOG ========================== -->
+<div id="catalog" class="page">
+  <!-- Hero Banner -->
+  <div style="background:linear-gradient(135deg,#052e16 0%,#14532d 50%,#16a34a 100%);min-height:220px;display:flex;align-items:center;justify-content:center;text-align:center;padding:32px 20px;border-bottom:6px solid var(--yellow);">
+    <div>
+      <h2 style="font-size:clamp(1.8rem,6vw,3.5rem);font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:-1px;margin:0 0 8px;">
+        🛒 Frescura <span style="color:var(--yellow);">Garantizada</span>
+      </h2>
+      <p style="color:rgba(255,255,255,.8);font-size:1.1rem;font-weight:600;margin:0;">Los mejores precios de Honduras — ¡Gran Ahorro!</p>
+    </div>
+  </div>
+
+  <div style="max-width:1280px;margin:0 auto;padding:24px 20px;">
+    <!-- Programa de fidelización -->
+    <div class="loyalty-banner" style="margin-bottom:24px;">
+      <div>
+        <div style="font-weight:900;font-size:1.05rem;">💚 Únete a <span style="color:var(--yellow);">Despensa+</span></div>
+        <div style="font-size:.85rem;opacity:.85;font-weight:600;margin-top:2px;">Gana 1 punto por cada L.10 de compra y canjéalos por descuentos. Próximamente en caja.</div>
+      </div>
+      <button class="btn btn-yellow" onclick="toast('¡Ya casi!','Despensa+ estará disponible muy pronto 🎉','green')">Quiero saber más</button>
+    </div>
+
+    <!-- Carrusel de Ofertas Destacadas / Más Vendidos (datos en vivo desde el servidor) -->
+    <div style="margin-bottom:28px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="font-size:1.1rem;font-weight:900;text-transform:uppercase;letter-spacing:-.3px;margin:0;color:#333;">🔥 Ofertas Destacadas &amp; Más Vendidos</h2>
+      </div>
+      <div class="carrusel-wrap">
+        <button class="carrusel-nav prev" onclick="carruselScroll(-1)" aria-label="Anterior">‹</button>
+        <div id="carrusel" style="display:flex;gap:16px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;" onmouseenter="carruselPause(true)" onmouseleave="carruselPause(false)"></div>
+        <button class="carrusel-nav next" onclick="carruselScroll(1)" aria-label="Siguiente">›</button>
+      </div>
+    </div>
+
+    <!-- Search + Filters -->
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;">
+      <h1 style="font-size:1.6rem;font-weight:900;text-transform:uppercase;letter-spacing:-.5px;margin:0;">Nuestro Catálogo</h1>
+      <div style="position:relative;">
+        <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#aaa;">🔍</span>
+        <input id="cat-search" type="text" placeholder="Buscar productos..." class="inp" oninput="renderCatalog()" style="padding-left:36px;width:260px;"/>
+      </div>
+    </div>
+    <div id="cat-count-row" style="margin-bottom:16px;font-size:.82rem;color:#888;font-weight:700;"></div>
+
+    <!-- Category chips -->
+    <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:20px;scrollbar-width:none;" id="cat-chips">
+      <button class="chip active" data-cat="" onclick="filterCat(this,'')">Todos</button>
+      <button class="chip inactive" data-cat="Abarrotes" onclick="filterCat(this,'Abarrotes')">🛍 Abarrotes</button>
+      <button class="chip inactive" data-cat="Lácteos" onclick="filterCat(this,'Lácteos')">🥛 Lácteos</button>
+      <button class="chip inactive" data-cat="Carnicería" onclick="filterCat(this,'Carnicería')">🥩 Carnicería</button>
+      <button class="chip inactive" data-cat="Verdulería" onclick="filterCat(this,'Verdulería')">🥦 Verdulería</button>
+      <button class="chip inactive" data-cat="Limpieza" onclick="filterCat(this,'Limpieza')">🧹 Limpieza</button>
+    </div>
+
+    <!-- Product Grid -->
+    <div id="cat-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;"></div>
+  </div>
+</div>
+
+<!-- ========================== CHECKOUT ========================== -->
+<!-- ========================== BIENESTAR ========================== -->
+<div id="bienestar" class="page">
+  <div style="max-width:820px;margin:0 auto;padding:32px 20px 60px;">
+
+    <div style="background:#fff8e1;border:1px solid #f0c419;border-radius:10px;padding:14px 18px;margin-bottom:24px;font-size:.85rem;line-height:1.5;color:#6b5900;">
+      ⚠️ <b>El Asistente de Bienestar es una IA, no un médico.</b> No diagnostica enfermedades,
+      no prescribe medicamentos y no sustituye una consulta médica real. Solo te orienta sobre
+      alimentos de nuestra tienda que pueden ayudarte a mantener hábitos saludables. Si tienes
+      un síntoma serio o urgente, busca atención médica profesional cuanto antes.
+    </div>
+
+    <div id="bienestar-admision">
+      <h2 style="font-family:'Poppins',sans-serif;color:var(--green);margin-bottom:4px;">🩺 Asistente de Bienestar</h2>
+      <p style="color:#666;margin-bottom:20px;">Completa estos datos para empezar tu consulta guiada.</p>
+
+      <div style="display:grid;gap:12px;">
+        <input id="bienestar-nombre" class="inp" placeholder="Tu nombre completo *" style="padding:10px 14px;">
+        <input id="bienestar-edad" class="inp" type="number" min="1" max="120" placeholder="Edad (opcional)" style="padding:10px 14px;">
+        <textarea id="bienestar-condiciones" class="inp" rows="2" placeholder="¿Alguna condición de salud que ya conozcas? (ej. diabetes, presión alta, colon irritable...)" style="padding:10px 14px;resize:vertical;"></textarea>
+        <textarea id="bienestar-alergias" class="inp" rows="2" placeholder="¿Alguna alergia o intolerancia alimenticia?" style="padding:10px 14px;resize:vertical;"></textarea>
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:16px;width:100%;" onclick="iniciarConsultaBienestar()">Iniciar consulta →</button>
+    </div>
+
+    <div id="bienestar-consulta" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h2 style="font-family:'Poppins',sans-serif;color:var(--green);margin:0;">🩺 Consulta en curso</h2>
+        <button class="btn" style="background:var(--yellow);color:var(--green);font-weight:800;" onclick="finalizarConsultaBienestar()">Finalizar y generar ficha ✅</button>
+      </div>
+      <div id="bienestar-mensajes" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:16px;min-height:320px;max-height:460px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px;"></div>
+      <div style="display:flex;gap:8px;">
+        <input id="bienestar-input" class="inp" placeholder="Cuéntale al asistente cómo te sientes..." style="flex:1;padding:10px 14px;" onkeydown="if(event.key==='Enter')bienestarEnviar()">
+        <button class="btn" id="bienestar-mic-btn" title="Hablar" style="background:#fff;border:1px solid var(--green);" onclick="bienestarEscuchar()">🎤</button>
+        <button class="btn btn-primary" onclick="bienestarEnviar()">Enviar</button>
+      </div>
+    </div>
+
+    <div id="bienestar-ficha" style="display:none;">
+      <h2 style="font-family:'Poppins',sans-serif;color:var(--green);">📋 Ficha de Recomendaciones</h2>
+      <p style="color:#666;font-size:.85rem;margin-bottom:16px;">Esto NO es una receta médica — es orientación general de bienestar basada en nuestro inventario.</p>
+      <div id="bienestar-ficha-contenido"></div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="guardarConsultaBienestar()">💾 Guardar consulta</button>
+        <button class="btn" style="flex:1;background:#eee;" onclick="location.reload()">Nueva consulta</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========================== CHECKOUT ========================== -->
+<div id="checkout" class="page">
+
+  <div style="max-width:1100px;margin:0 auto;padding:28px 20px;">
+    <h1 style="font-size:1.8rem;font-weight:900;text-transform:uppercase;margin:0 0 24px;display:flex;align-items:center;gap:10px;">
+      <span style="background:var(--yellow);color:var(--green);padding:6px 12px;border-radius:8px;">🏷️</span> Caja y Facturación
+    </h1>
+    <div style="display:grid;grid-template-columns:1fr 380px;gap:24px;" id="checkout-layout">
+      <!-- Left -->
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <!-- Billing form -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="background:#f8f8f8;padding:14px 20px;border-bottom:2px solid #f0f0f0;font-weight:800;font-size:.95rem;">1. Datos de Facturación (SAR)</div>
+          <div style="padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div>
+              <label style="display:block;font-weight:700;font-size:.82rem;margin-bottom:5px;color:#555;">Nombre Completo *</label>
+              <input id="f-nombre" class="inp" placeholder="Ej. Juan Pérez"/>
+            </div>
+            <div>
+              <label style="display:block;font-weight:700;font-size:.82rem;margin-bottom:5px;color:#555;">RTN o DNI *</label>
+              <input id="f-doc" class="inp" placeholder="0801-XXXX-XXXXX"/>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label style="display:block;font-weight:700;font-size:.82rem;margin-bottom:5px;color:#555;">Correo Electrónico (opcional)</label>
+              <input id="f-email" type="email" class="inp" placeholder="correo@ejemplo.com"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment method -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="background:#f8f8f8;padding:14px 20px;border-bottom:2px solid #f0f0f0;font-weight:800;font-size:.95rem;">2. Método de Pago</div>
+          <div style="padding:20px;">
+            <div style="display:flex;gap:12px;margin-bottom:20px;">
+              <button id="btn-cash" onclick="setMethod('Efectivo')" class="btn btn-primary" style="flex:1;height:56px;font-size:1rem;">💵 Efectivo</button>
+              <button id="btn-card" onclick="setMethod('Tarjeta')" class="btn btn-outline" style="flex:1;height:56px;font-size:1rem;">💳 Tarjeta Online</button>
+            </div>
+
+            <!-- Card stepper (hidden by default) -->
+            <div id="card-stepper" style="display:none;">
+              <!-- Progress -->
+              <div style="display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:28px;">
+                <div id="sc1" class="step-circle done">1</div>
+                <div id="sl1" style="flex:1;height:3px;background:var(--green);max-width:60px;transition:.3s;"></div>
+                <div id="sc2" class="step-circle pending">2</div>
+                <div id="sl2" style="flex:1;height:3px;background:#e5e7eb;max-width:60px;transition:.3s;"></div>
+                <div id="sc3" class="step-circle pending">3</div>
+                <div id="sl3" style="flex:1;height:3px;background:#e5e7eb;max-width:60px;transition:.3s;"></div>
+                <div id="sc4" class="step-circle pending">4</div>
+              </div>
+
+              <!-- Step 1: Card data -->
+              <div id="cstep1">
+                <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px;margin-bottom:16px;font-size:.85rem;color:#1e40af;font-weight:600;">
+                  ⓘ Se realizará una retención temporal de <strong id="c-amount"></strong> en su tarjeta.
+                </div>
+                <!-- Visual card -->
+                <div style="background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);border-radius:14px;padding:24px;color:#fff;margin-bottom:18px;position:relative;overflow:hidden;">
+                  <div style="position:absolute;top:-20px;right:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,205,0,.1);"></div>
+                  <div style="font-size:.7rem;font-weight:700;letter-spacing:2px;opacity:.6;margin-bottom:20px;">DESPENSA FAMILIAR BANK</div>
+                  <div id="card-num-display" class="card-num-preview" style="color:#fff;background:transparent;border:none;font-size:1.3rem;letter-spacing:.15em;">•••• •••• •••• ••••</div>
+                  <div style="display:flex;justify-content:space-between;margin-top:16px;">
+                    <div>
+                      <div style="font-size:.6rem;opacity:.5;letter-spacing:1px;">TITULAR</div>
+                      <div id="card-name-display" style="font-weight:800;font-size:.9rem;letter-spacing:1px;">NOMBRE APELLIDO</div>
+                    </div>
+                    <div>
+                      <div style="font-size:.6rem;opacity:.5;letter-spacing:1px;">VENCE</div>
+                      <div id="card-exp-display" style="font-weight:800;font-size:.9rem;">MM/AA</div>
+                    </div>
+                    <div style="width:48px;height:32px;background:linear-gradient(135deg,#ffcd00,#ff8c00);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:900;color:#fff;">VISA</div>
+                  </div>
+                </div>
+                <div style="display:grid;gap:12px;">
+                  <div>
+                    <label style="display:block;font-weight:700;font-size:.82rem;margin-bottom:5px;">Número de Tarjeta *</label>
+                    <input id="c-num" class="inp" placeholder="0000 0000 0000 0000" maxlength="19" oninput="fmtCardNum(this)"/>
+                  </div>
+                  <div>
+                    <label style="display:block;font-weight:700;font-size:.82rem;margin-bottom:5px;">Nombre en la Tarjeta *</label>
+                    <input id="c-name" class="inp" placeholder="JUAN PEREZ" style="text-transform:uppercase;" oninput="document.getElementById('card-name-display').textContent=this.value.toUpperCase()||'NOMBRE APELLIDO'"/>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div>
+                      <label style="display:block;font-weight:700;font-size:.82rem;margin-bottom:5px;">Vencimiento *</label>
+                      <input id="c-exp" class="inp" placeholder="MM/AA" maxlength="5" oninput="fmtExp(this)"/>
+                    </div>
+                    <div>
+                      <label style="display:block;font-weight:700;font-size:.82rem;margin-bottom:5px;">CVV *</label>
+                      <input id="c-cvv" class="inp" type="password" placeholder="•••" maxlength="3" oninput="if(this.value.length>3)this.value=this.value.slice(0,3)"/>
+                    </div>
+                  </div>
+                </div>
+                <button class="btn btn-primary" style="width:100%;margin-top:18px;height:48px;font-size:1rem;" onclick="cardNext()">Continuar →</button>
+              </div>
+
+              <!-- Step 2: OTP -->
+              <div id="cstep2" style="display:none;text-align:center;" class="fade-in">
+                <div style="font-size:3rem;margin-bottom:12px;">📱</div>
+                <h3 style="font-weight:900;font-size:1.1rem;margin:0 0 8px;">Verificación de Seguridad</h3>
+                <p style="color:#666;font-size:.9rem;margin:0 0 20px;">Hemos enviado un código OTP por SMS al número registrado en su banco.<br/><strong>Use cualquier código de 4-6 dígitos para la demo.</strong></p>
+                <div style="margin-bottom:20px;">
+                  <input id="c-otp" class="otp-input" placeholder="••••" maxlength="6" type="tel" pattern="[0-9]*" oninput="this.value=this.value.replace(/\D/g,'')"/>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:center;">
+                  <button class="btn btn-ghost" onclick="cardBack()">← Volver</button>
+                  <button class="btn btn-primary" style="min-width:160px;height:44px;" onclick="cardVerify()">Verificar y Pagar ✓</button>
+                </div>
+                <p style="color:#aaa;font-size:.78rem;margin-top:14px;cursor:pointer;" onclick="resendOTP()">¿No recibiste el código? <span style="color:var(--green);font-weight:700;">Reenviar OTP</span></p>
+              </div>
+
+              <!-- Step 3: Processing -->
+              <div id="cstep3" style="display:none;text-align:center;padding:20px 0;" class="fade-in">
+                <div style="font-size:3rem;margin-bottom:16px;" id="proc-icon">⏳</div>
+                <h3 id="proc-title" style="font-weight:900;font-size:1.15rem;margin:0 0 8px;">Procesando pago...</h3>
+                <p id="proc-sub" style="color:#666;font-size:.9rem;margin:0;">Comunicando con el banco, por favor espere.</p>
+                <div id="proc-bar-wrap" style="background:#f3f4f6;border-radius:99px;height:8px;margin:20px 0;overflow:hidden;">
+                  <div id="proc-bar" style="background:var(--green);height:100%;border-radius:99px;width:0%;transition:width .4s;"></div>
+                </div>
+              </div>
+
+              <!-- Step 4: Approved -->
+              <div id="cstep4" style="display:none;text-align:center;padding:20px 0;" class="zoom-in">
+                <div style="width:72px;height:72px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:2rem;">✅</div>
+                <h3 style="font-weight:900;font-size:1.2rem;color:#16a34a;margin:0 0 6px;">¡Pago Aprobado!</h3>
+                <p style="color:#666;font-size:.9rem;margin:0;">Auth. code: <strong id="auth-code"></strong></p>
+                <p style="color:#888;font-size:.82rem;margin-top:6px;">Generando factura fiscal...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Cart summary -->
+      <div>
+        <div class="card" style="position:sticky;top:70px;overflow:hidden;">
+          <div style="background:var(--green);color:#fff;padding:16px 20px;border-bottom:4px solid var(--yellow);">
+            <div style="font-weight:900;font-size:1rem;">🛒 Resumen de Compra</div>
+          </div>
+          <div id="cart-items" style="max-height:320px;overflow-y:auto;padding:16px;"></div>
+          <div style="background:#f8f8f8;padding:16px 20px;border-top:2px solid #f0f0f0;">
+            <div style="display:flex;justify-content:space-between;font-size:.85rem;font-weight:600;color:#666;margin-bottom:6px;">
+              <span>Subtotal</span><span id="s-sub">L. 0.00</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:.85rem;font-weight:600;color:#666;margin-bottom:12px;">
+              <span>ISV (15%)</span><span id="s-isv">L. 0.00</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-weight:900;font-size:1.1rem;border-top:2px solid #e5e7eb;padding-top:10px;margin-bottom:16px;">
+              <span>TOTAL</span><span style="color:var(--green);" id="s-total">L. 0.00</span>
+            </div>
+            <button id="pay-btn" class="btn btn-primary" style="width:100%;height:52px;font-size:1rem;letter-spacing:1px;justify-content:center;" onclick="procesarPago()">EJECUTAR FACTURACIÓN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================== ADMIN ========================== -->
+<div id="admin" class="page">
+  <!-- Admin header / KPIs -->
+  <div style="background:#111118;padding:28px 24px;color:#fff;">
+    <h1 style="font-weight:900;font-size:1.5rem;text-transform:uppercase;letter-spacing:.5px;margin:0 0 20px;display:flex;align-items:center;gap:10px;">
+      <span style="color:var(--yellow);">⚡</span> Consola de Administración
+    </h1>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;">
+      <div class="kpi"><div style="color:#888;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Ventas Hoy</div><div id="kpi-hoy" style="font-size:1.8rem;font-weight:900;color:var(--yellow);">L. 0.00</div></div>
+      <div class="kpi"><div style="color:#888;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Ventas del Mes</div><div id="kpi-mes" style="font-size:1.8rem;font-weight:900;">L. 0.00</div></div>
+      <div class="kpi"><div style="color:#888;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Total Productos</div><div id="kpi-prod" style="font-size:1.8rem;font-weight:900;">0</div></div>
+      <div class="kpi"><div style="color:#888;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Alertas Limpieza</div><div id="kpi-cleanup" style="font-size:1.8rem;font-weight:900;color:#f87171;">0 activas</div></div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div style="background:#fff;border-bottom:2px solid #f0f0f0;padding:0 24px;display:flex;gap:4px;overflow-x:auto;">
+    <button class="tab-btn active" id="tab-products" onclick="switchTab('products')">📦 IDE de Catálogo</button>
+    <button class="tab-btn" id="tab-invoices" onclick="switchTab('invoices')">🧾 Historial de Facturas</button>
+    <button class="tab-btn" id="tab-cleanup" onclick="switchTab('cleanup')">🧹 Limpieza</button>
+  </div>
+
+  <div style="max-width:1280px;margin:0 auto;padding:24px;width:100%;">
+
+    <!-- TAB: Products IDE -->
+    <div id="tab-products-content">
+      <!-- Lo Más Vendido: ranking real calculado desde las facturas, sólo visible aquí en Admin -->
+      <div class="card" style="padding:20px;margin-bottom:24px;">
+        <h2 style="font-size:1rem;font-weight:900;text-transform:uppercase;letter-spacing:-.3px;margin:0 0 14px;color:#333;">🔥 Lo Más Vendido</h2>
+        <div id="admin-mas-vendido" style="display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;"></div>
+      </div>
+      <div class="ide" style="margin-bottom:24px;">
+        <div class="ide-header">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="color:var(--yellow);font-size:1.2rem;">🔍</span>
+            <span style="color:#fff;font-weight:900;font-size:1rem;letter-spacing:.5px;">IDE de Búsqueda y Filtrado</span>
+            <span id="ide-count" style="background:rgba(0,0,0,.3);color:#fff;font-size:.78rem;font-weight:800;padding:2px 10px;border-radius:99px;"></span>
+          </div>
+          <div style="position:relative;">
+            <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.4);">🔍</span>
+            <input id="ide-search" type="text" placeholder="Buscar por nombre..." class="ide-search" oninput="renderAdminTable()"/>
+          </div>
+        </div>
+        <div class="ide-toolbar">
+          <select id="ide-cat" class="ide-select" onchange="renderAdminTable()">
+            <option value="">Todas las Categorías</option>
+            <option>Abarrotes</option><option>Lácteos</option><option>Carnicería</option>
+            <option>Verdulería</option><option>Limpieza</option>
+          </select>
+          <select id="ide-pasillo" class="ide-select" onchange="renderAdminTable()">
+            <option value="">Cualquier Pasillo</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option><option>8</option>
+            <option>9</option><option>10</option><option>11</option><option>12</option>
+          </select>
+          <span style="flex:1;"></span>
+          <button class="btn btn-ghost" style="background:rgba(255,205,0,.1);color:#fcd34d;border-color:rgba(255,205,0,.2);font-size:.8rem;padding:6px 12px;" onclick="resetIDE()">↺ Reiniciar</button>
+          <button class="btn" style="background:rgba(34,197,94,.1);color:#4ade80;border:1px solid rgba(34,197,94,.2);font-size:.8rem;padding:6px 12px;" onclick="exportCSV()">↓ CSV</button>
+          <button id="bulk-del-btn" class="btn btn-destructive" style="font-size:.8rem;padding:6px 14px;display:none;" onclick="bulkDelete()">🗑 Eliminar (<span id="bulk-count">0</span>)</button>
+          <button class="btn btn-yellow" style="font-size:.8rem;padding:6px 14px;" onclick="openProductFormAdmin()">+ Nuevo Producto</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="color:#ccc;">
+            <thead>
+              <tr style="background:#2a2a3e;">
+                <th style="color:#888;width:40px;"><input type="checkbox" id="chk-all" onchange="toggleAll(this.checked)"/></th>
+                <th style="color:#888;">ID</th>
+                <th style="color:#888;">Nombre</th>
+                <th style="color:#888;">Precio</th>
+                <th style="color:#888;">Categoría</th>
+                <th style="color:#888;">Pasillo</th>
+                <th style="color:#888;">Estado</th>
+                <th style="color:#888;text-align:right;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PRODUCT FORM -->
+      <div class="card" style="border:2px solid rgba(22,163,74,.2);overflow:hidden;" id="admin-product-form-wrap">
+        <div style="background:rgba(22,163,74,.05);padding:14px 20px;border-bottom:2px solid rgba(22,163,74,.12);display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-weight:900;color:var(--green);font-size:1rem;display:flex;align-items:center;gap:8px;" id="form-title">
+            ➕ Registrar Nuevo Producto
+          </div>
+          <button class="btn btn-ghost" style="font-size:.8rem;padding:4px 10px;display:none;" id="form-cancel-btn" onclick="cancelEdit()">✕ Cancelar</button>
+        </div>
+        <div style="padding:24px;">
+          <form id="product-form" onsubmit="saveProduct(event)" autocomplete="off">
+            <input type="hidden" id="pf-id"/>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+              <!-- Left column -->
+              <div style="display:flex;flex-direction:column;gap:14px;">
+                <div>
+                  <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:5px;">Nombre del Producto *</label>
+                  <input id="pf-nombre" class="inp" placeholder="Ej. Arroz Progreso 1kg" required/>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div>
+                    <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:5px;">Precio (L.) *</label>
+                    <input id="pf-precio" type="number" step="0.01" min="0" class="inp" placeholder="0.00" required/>
+                  </div>
+                  <div>
+                    <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:5px;">Categoría *</label>
+                    <select id="pf-cat" class="inp" required>
+                      <option>Abarrotes</option><option>Lácteos</option><option>Carnicería</option>
+                      <option>Verdulería</option><option>Limpieza</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div>
+                    <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:5px;">Pasillo (1-12) *</label>
+                    <input id="pf-pasillo" type="number" min="1" max="12" class="inp" value="1" required/>
+                  </div>
+                  <div>
+                    <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:5px;">Estante</label>
+                    <input id="pf-estante" class="inp" placeholder="Ej. A-12"/>
+                  </div>
+                </div>
+                <label style="display:flex;align-items:center;gap:10px;background:#fef9ee;border:1px solid #fde68a;padding:12px 14px;border-radius:8px;cursor:pointer;font-weight:700;">
+                  <input type="checkbox" id="pf-exento" style="width:18px;height:18px;accent-color:var(--green);"/>
+                  Producto Exento de ISV (15%)
+                </label>
+              </div>
+              <!-- Right column -->
+              <div style="display:flex;flex-direction:column;gap:14px;">
+                <div>
+                  <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:5px;">Descripción</label>
+                  <textarea id="pf-desc" class="inp" rows="3" placeholder="Descripción breve del producto..."></textarea>
+                </div>
+                <div>
+                  <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:5px;">URL de Imagen</label>
+                  <input id="pf-img" class="inp" placeholder="https://..." oninput="previewImg()"/>
+                </div>
+                <div style="border:2px dashed #e5e7eb;border-radius:10px;height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fafafa;">
+                  <img id="pf-preview" src="" style="max-height:100%;max-width:100%;display:none;object-fit:contain;"/>
+                  <span id="pf-preview-text" style="color:#bbb;font-size:.85rem;font-weight:600;">Vista previa</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:24px;padding-top:20px;border-top:2px solid #f0f0f0;">
+              <button type="submit" class="btn btn-yellow" style="min-width:180px;height:48px;font-size:1rem;justify-content:center;" id="form-submit-btn">
+                💾 GUARDAR PRODUCTO
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Invoices -->
+    <div id="tab-invoices-content" style="display:none;">
+      <div class="card" style="overflow:hidden;">
+        <div style="background:#f8f8f8;padding:14px 20px;border-bottom:2px solid #f0f0f0;font-weight:900;">🧾 Historial de Facturación</div>
+        <div style="overflow-x:auto;">
+          <table><thead><tr>
+            <th>Correlativo SAR</th><th>Fecha</th><th>Cliente</th><th>Método</th>
+            <th>Total</th><th>Estado</th>
+          </tr></thead><tbody id="inv-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Cleanup / Limpiar -->
+    <div id="tab-cleanup-content" style="display:none;">
+      <!-- New alert form -->
+      <div class="card" style="margin-bottom:24px;border:2px solid rgba(220,38,38,.2);overflow:hidden;">
+        <div style="background:#fef2f2;padding:16px 20px;border-bottom:2px solid #fee2e2;display:flex;align-items:center;gap:10px;">
+          <span style="font-size:1.4rem;">🧹</span>
+          <div>
+            <div style="font-weight:900;color:#dc2626;font-size:1rem;">Reportar Incidente de Limpieza</div>
+            <div style="font-size:.8rem;color:#666;margin-top:2px;">Notifica al equipo de limpieza sobre un derrame o accidente en la tienda.</div>
+          </div>
+        </div>
+        <div style="padding:20px;">
+          <div style="display:grid;grid-template-columns:200px 1fr auto;gap:14px;align-items:end;">
+            <div>
+              <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:6px;">📍 Pasillo afectado *</label>
+              <select id="cl-pasillo" class="inp">
+                <option value="">Seleccione pasillo...</option>
+                <option value="1">Pasillo 1 — Abarrotes I</option>
+                <option value="2">Pasillo 2 — Lácteos I</option>
+                <option value="3">Pasillo 3 — Carnicería I</option>
+                <option value="4">Pasillo 4 — Verdulería</option>
+                <option value="5">Pasillo 5 — Bebidas</option>
+                <option value="6">Pasillo 6 — Lácteos II</option>
+                <option value="7">Pasillo 7 — Carnicería II</option>
+                <option value="8">Pasillo 8 — Abarrotes II</option>
+                <option value="9">Pasillo 9 — Verdulería II</option>
+                <option value="10">Pasillo 10 — Limpieza</option>
+                <option value="11">Pasillo 11 — Misceláneos</option>
+                <option value="12">Pasillo 12 — Cajas</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-weight:800;font-size:.82rem;margin-bottom:6px;">📝 Descripción del incidente</label>
+              <input id="cl-desc" class="inp" placeholder="Ej. Derrame de aceite, rotura de frasco, piso mojado..."/>
+            </div>
+            <button class="btn" style="background:#dc2626;color:#fff;height:46px;padding:0 20px;white-space:nowrap;" onclick="reportCleanup()">
+              🚨 Enviar Alerta
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map with active alerts -->
+      <div class="card" style="margin-bottom:24px;overflow:hidden;">
+        <div style="background:#f8f8f8;padding:14px 20px;border-bottom:2px solid #f0f0f0;font-weight:900;display:flex;align-items:center;gap:8px;">
+          🗺️ Mapa de Alertas — Pasillos
+          <span id="active-alerts-count" style="background:#dc2626;color:#fff;font-size:.72rem;font-weight:900;padding:2px 10px;border-radius:99px;margin-left:4px;display:none;"></span>
+        </div>
+        <div style="padding:20px;">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;" id="cleanup-map"></div>
+          <div style="display:flex;gap:16px;margin-top:14px;font-size:.78rem;font-weight:700;color:#666;">
+            <span style="display:flex;align-items:center;gap:6px;"><span style="width:14px;height:14px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:3px;display:inline-block;"></span>Sin incidentes</span>
+            <span style="display:flex;align-items:center;gap:6px;"><span style="width:14px;height:14px;background:#fee2e2;border:1px solid #dc2626;border-radius:3px;display:inline-block;animation:alertPulse 1.2s infinite;"></span>Alerta activa</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active alerts list -->
+      <div class="card" style="margin-bottom:24px;overflow:hidden;" id="active-alerts-wrap">
+        <div style="background:#fef2f2;padding:14px 20px;border-bottom:2px solid #fee2e2;font-weight:900;color:#dc2626;">🚨 Alertas Activas</div>
+        <div id="active-alerts-list" style="padding:0;"></div>
+      </div>
+
+      <!-- Resolved history -->
+      <div class="card" style="overflow:hidden;">
+        <div style="background:#f0fdf4;padding:14px 20px;border-bottom:2px solid #bbf7d0;font-weight:900;color:#16a34a;">✅ Historial de Limpiezas Resueltas</div>
+        <div style="overflow-x:auto;">
+          <table><thead><tr>
+            <th>Fecha y hora</th><th>Pasillo</th><th>Descripción</th><th>Estado</th>
+          </tr></thead><tbody id="cleanup-history-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========================== MODALS ========================== -->
+
+<!-- Receipt Modal -->
+<div class="modal-bg" id="receipt-modal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <h3>🧾 Factura Fiscal Emitida</h3>
+      <button onclick="closeModal('receipt-modal')" style="background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="receipt" id="receipt-content"></div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-ghost" style="flex:1;" onclick="window.print()">🖨️ Imprimir</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="closeModal('receipt-modal');goTo('catalog')">Nueva Venta</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Store Map Modal -->
+<div class="modal-bg" id="map-modal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <h3>🗺️ Mapa de la Tienda</h3>
+      <button onclick="closeModal('map-modal')" style="background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="map-info" style="font-weight:700;color:#555;margin:0 0 16px;"></p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;" id="map-grid"></div>
+      <p style="font-size:.78rem;color:#aaa;margin-top:14px;text-align:center;">La celda amarilla indica la ubicación del producto en la tienda.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== CÓDIGO DE BARRAS / QR DE PRODUCTO ===================== -->
+<div class="modal-bg" id="codigo-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h3>🏷️ Código del producto</h3>
+      <button onclick="closeModal('codigo-modal')" style="background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <h4 id="codigo-nombre" style="font-weight:900;margin:0 0 4px;"></h4>
+      <p id="codigo-descripcion" style="font-size:.8rem;color:#888;margin:0 0 18px;"></p>
+
+      <p style="font-size:.72rem;font-weight:800;color:#aaa;text-transform:uppercase;margin:0 0 6px;">Código de barras (escanéalo con tu app lectora)</p>
+      <svg id="codigo-barras-svg" style="max-width:100%;margin-bottom:20px;"></svg>
+
+      <p style="font-size:.72rem;font-weight:800;color:#aaa;text-transform:uppercase;margin:0 0 6px;">Código QR (escanéalo con la cámara de tu celular para ver la ficha completa)</p>
+      <div id="codigo-qr" style="display:flex;justify-content:center;margin-bottom:14px;"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;background:#f9fafb;border-radius:10px;padding:12px 16px;font-size:.82rem;">
+        <div><b style="color:#888;">Precio</b><br>L. <span id="codigo-precio"></span></div>
+        <div><b style="color:#888;">Pasillo</b><br><span id="codigo-pasillo"></span></div>
+        <div><b style="color:#888;">Categoría</b><br><span id="codigo-categoria"></span></div>
+        <div><b style="color:#888;">Código</b><br><span id="codigo-numero" style="font-family:monospace;"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Toast -->
+<div id="toast" style="position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;"></div>
+
+<!-- Música de fondo: reemplaza musica-fondo.mp3 en el servidor para cambiar la canción -->
+<audio id="bg-music" src="HhDkcxKKFs4T.128.mp3" loop preload="auto"></audio>
+ 
+<!-- ========================== ASISTENTE VIRTUAL ========================== -->
+<button id="assistant-fab" onclick="toggleAssistant()" title="Asistente Despensa Familiar" style="position:fixed;bottom:24px;left:24px;z-index:9998;width:60px;height:60px;border-radius:50%;background:var(--green);box-shadow:0 6px 20px rgba(22,163,74,.45);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.6rem;border:3px solid var(--yellow);transition:.2s;">🤖</button>
+ 
+<div id="assistant-panel" style="position:fixed;bottom:96px;left:24px;z-index:9998;width:320px;max-width:90vw;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.28);display:none;flex-direction:column;overflow:hidden;">
+  <div style="background:var(--green);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--yellow);">
+    <div style="display:flex;align-items:center;gap:8px;font-weight:900;font-size:.92rem;">🤖 Asistente Despensa Familiar</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button id="assistant-voice-toggle" class="voice-toggle-btn" onclick="toggleAssistantVoice()" title="Activar/desactivar voz del asistente">🔊</button>
+      <button onclick="toggleAssistant()" style="background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer;line-height:1;">×</button>
+    </div>
+  </div>
+  <div id="assistant-messages" style="flex:1;overflow-y:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f9fafb;min-height:220px;max-height:340px;"></div>
+  <div style="padding:10px;border-top:1px solid #eee;display:flex;gap:8px;background:#fff;">
+    <input id="assistant-input" type="text" placeholder="Escribe o presiona 🎤 para hablar..." class="inp" style="flex:1;padding:9px 12px;" onkeydown="if(event.key==='Enter')assistantSend()"/>
+    <button id="assistant-mic-btn" class="mic-btn" onclick="toggleAssistantListening()" title="Hablar con el asistente">🎤</button>
+    <button class="btn btn-primary" style="padding:9px 14px;" onclick="assistantSend()">➤</button>
+  </div>
+</div>
+
+<!-- ========================== SCRIPT ========================== -->
+<script>
+// =============== DATA ===============
+// El catálogo (venta + admin) vive 100% en MySQL a través de api.php — ver
+// productosAdmin / recargarTabla() más abajo. Los campos nombre, precio,
+// categoría, pasillo, foto_url, descripción y exento de ISV se leen y
+// escriben directo contra la base de datos real.
+const API_URL = 'api.php'; // mismo directorio que este HTML
+
+// =============== COMUNICACIÓN CON api.php ===============
+// Todas las respuestas del servidor siguen el mismo sobre:
+// { status:'success'|'error', message:'...', data:{...|[...]} }
+async function apiCall(accion,datos={}){
+  try{
+    const res=await fetch(API_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({accion,datos})
+    });
+    if(!res.ok) throw new Error('Error de red: '+res.status);
+    const json=await res.json();
+    if(json.status==='error') throw new Error(json.message||'Error desconocido del servidor');
+    return json;
+  }catch(err){
+    console.error(`apiCall(${accion}) falló:`,err);
+    toast('Error de conexión',err.message,'red');
+    throw err;
+  }
+}
+
+// Variante GET, útil para acciones de sólo lectura (listar_productos, obtener_estadisticas)
+async function apiGet(accion,params={}){
+  try{
+    const qs=new URLSearchParams({accion,...params}).toString();
+    const res=await fetch(`${API_URL}?${qs}`,{method:'GET'});
+    if(!res.ok) throw new Error('Error de red: '+res.status);
+    const json=await res.json();
+    if(json.status==='error') throw new Error(json.message||'Error desconocido del servidor');
+    return json;
+  }catch(err){
+    console.error(`apiGet(${accion}) falló:`,err);
+    toast('Error de conexión',err.message,'red');
+    throw err;
+  }
+}
+
+// =============== TABLA DE PRODUCTOS (ADMIN) — 100% servidor ===============
+let productosAdmin=[]; // caché en memoria, se llena desde MySQL vía listar_productos
+
+// Punto único de "Reactividad del Admin": trae los productos frescos desde
+// api.php?accion=listar_productos (GET), limpia la tabla y la vuelve a pintar
+// con los botones de Editar/Eliminar ya conectados a sus propios fetch.
+async function inicializarAdmin(){
+  const tbody=document.getElementById('admin-tbody');
+  try{
+    const json=await apiGet('listar_productos');
+    // IMPORTANTE: PDO/MySQL devuelve TODOS los campos como texto (strings),
+    // incluido el id. Si no se convierten a número aquí, comparaciones como
+    // `x.id===id` en editProductAdmin/addToCart fallan siempre (string "5"
+    // !== number 5) y el botón "Editar" o "Añadir" no hace nada. Se normaliza
+    // una sola vez, en el punto donde entran los datos del servidor.
+    productosAdmin=(json.data.productos||[]).map(p=>({
+      ...p,
+      id:Number(p.id),
+      precio:Number(p.precio),
+      pasillo:Number(p.pasillo),
+      categoria_id:p.categoria_id!=null?Number(p.categoria_id):null,
+      exento:Number(p.exento)||0
+    }));
+    if(tbody) tbody.innerHTML=''; // limpia la tabla actual antes de repintar
+    renderAdminTable();
+    renderKPIs();
+    renderizarCarrusel(); // el carrusel del cliente comparte los mismos datos en vivo
+    cargarMasVendidoAdmin(); // ranking de ventas, sólo se ve en Admin
+  }catch(err){
+    // apiGet ya mostró el toast de error; dejamos la tabla como estaba
+  }
+}
+
+// Alias retro-compatible: el resto del código (guardar/editar/eliminar producto)
+// llama a recargarTabla() para refrescar después de cada operación.
+async function recargarTabla(){
+  return inicializarAdmin();
+}
+
+function loadInvoices(){return JSON.parse(localStorage.getItem('df_invoices')||'[]');}
+function saveInvoices(arr){localStorage.setItem('df_invoices',JSON.stringify(arr));}
+function nextId(arr){return arr.length?Math.max(...arr.map(x=>x.id))+1:1;}
+function correlativo(){const inv=loadInvoices();const n=(inv.length+1).toString().padStart(8,'0');return `001-001-01-${n}`;}
+
+// =============== CART ===============
+let cart=[];
+// Agrega un producto al carrito SIN toast ni redirección — lo usa el
+// asistente para ir sumando todo el pedido pendiente de una sola vez cuando
+// el cliente decide ir a Caja (assistantIrACaja). Devuelve el
+// producto agregado, o null si el id no existe.
+function addToCartSilencioso(productId){
+  const p=productoPorId(Number(productId));
+  if(!p)return null;
+  const precio=Number(p.precio);
+  const exento=!!Number(p.exento);
+  const ex=cart.find(x=>x.productoId===p.id);
+  if(ex){ex.cantidad++;} else{cart.push({productoId:p.id,nombre:p.nombre,precio:precio,exento:exento,cantidad:1});}
+  updateCartBadge();renderCart();
+  return p;
+}
+// addToCart recibe solo el ID del producto (no un objeto embebido en el HTML)
+// para evitar romper el atributo onclick con comillas de nombres de producto.
+// Lo usan los botones "Añadir" del catálogo/carrusel: agrega al carrito y
+// avisa con un toast — YA NO redirige a Caja. El cliente sigue viendo el
+// catálogo y decide él mismo cuándo ir a Caja (botón en el nav) a facturar.
+function addToCart(productId){
+  const p=addToCartSilencioso(productId);
+  if(!p){toast('No se pudo agregar','Producto no encontrado','red');return;}
+  toast('Agregado al carrito',p.nombre,'green');
+}
+function removeFromCart(id){cart=cart.filter(x=>x.productoId!==id);updateCartBadge();renderCart();}
+function incrementCartItem(id){
+  const item=cart.find(x=>x.productoId===id);
+  if(!item)return;
+  item.cantidad++;
+  updateCartBadge();renderCart();
+}
+function decrementCartItem(id){
+  const item=cart.find(x=>x.productoId===id);
+  if(!item)return;
+  item.cantidad--;
+  if(item.cantidad<=0){
+    cart=cart.filter(x=>x.productoId!==id); // llegó a 0: se quita la línea completa
+  }
+  updateCartBadge();renderCart();
+}
+function clearCart(){cart=[];updateCartBadge();renderCart();}
+function updateCartBadge(){
+  const total=cart.reduce((s,x)=>s+x.cantidad,0);
+  const badge=document.getElementById('cart-badge');
+  badge.textContent=total;badge.style.display=total?'flex':'none';
+}
+function renderCart(){
+  const el=document.getElementById('cart-items');
+  if(!el)return;
+  if(!cart.length){el.innerHTML='<div style="text-align:center;padding:32px;color:#aaa;"><div style="font-size:2rem;margin-bottom:8px;">🛒</div><div style="font-weight:600;">No hay artículos</div></div>';
+  }else{
+    el.innerHTML=cart.map(item=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f3f4f6;gap:10px;">
+        <div style="flex:1;padding-right:6px;">
+          <div style="font-weight:800;font-size:.87rem;line-height:1.3;">${item.nombre}${item.exento?' <span style="color:var(--green);font-weight:900;font-size:.72rem;">(EXENTO)</span>':''}</div>
+          <div style="font-size:.76rem;color:#888;margin-top:2px;font-weight:600;">L. ${item.precio.toFixed(2)} c/u</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <button onclick="decrementCartItem(${item.productoId})" style="width:26px;height:26px;border-radius:6px;border:1px solid #e5e7eb;background:#f9fafb;font-weight:900;cursor:pointer;line-height:1;">−</button>
+            <span style="font-weight:800;font-size:.85rem;min-width:16px;text-align:center;">${item.cantidad}</span>
+            <button onclick="incrementCartItem(${item.productoId})" style="width:26px;height:26px;border-radius:6px;border:1px solid #e5e7eb;background:#f9fafb;font-weight:900;cursor:pointer;line-height:1;">+</button>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:900;font-size:.9rem;">L. ${(item.cantidad*item.precio).toFixed(2)}</div>
+          <button onclick="removeFromCart(${item.productoId})" style="background:none;border:none;color:#dc2626;font-size:.72rem;cursor:pointer;font-weight:700;margin-top:4px;">✕ Quitar todo</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  const sub=cart.reduce((s,x)=>s+x.precio*x.cantidad,0);
+  const isv=cart.reduce((s,x)=>s+(x.exento?0:x.precio*x.cantidad*.15),0);
+  const total=sub+isv;
+  document.getElementById('s-sub').textContent=`L. ${sub.toFixed(2)}`;
+  document.getElementById('s-isv').textContent=`L. ${isv.toFixed(2)}`;
+  document.getElementById('s-total').textContent=`L. ${total.toFixed(2)}`;
+}
+
+// =============== NAVIGATION ===============
+let currentPage='splash';
+function goTo(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(page).classList.add('active');
+  const nav=document.getElementById('main-nav');
+  nav.style.display=page==='splash'?'none':'block';
+  currentPage=page;
+  if(page==='catalog'){renderCatalog();renderizarCarrusel();if(!assistantGreeted){setTimeout(showAssistantWelcome,900);}}
+  if(page==='checkout'){renderCart();}
+  if(page==='admin'){renderAdmin();}
+  updateCleanupBanner();
+}
+function adminLogin(){
+  if(currentPage==='admin')return;
+  const pwd=prompt('Contraseña de Administrador:');
+  if(pwd==='admin123'){goTo('admin');}
+  else if(pwd!==null){alert('Contraseña incorrecta. Clave: admin123');}
+}
+
+// =============== CATALOG ===============
+let activeCat='';
+const FEATURED_LIMIT=20;
+let showAllCatalog=false;
+function filterCat(el,cat){
+  activeCat=cat;
+  document.querySelectorAll('#cat-chips .chip').forEach(c=>{c.className='chip inactive';});
+  el.className='chip active';
+  renderCatalog();
+}
+function toggleShowAllCatalog(){
+  showAllCatalog=!showAllCatalog;
+  renderCatalog();
+}
+// Busca el producto real por id para recuperar su `exento` verdadero (ISV),
+// en vez de asumir false — así el total/ISV de la factura es correcto.
+function productoPorId(id){const numId=Number(id);return productosAdmin.find(x=>Number(x.id)===numId);}
+function renderCatalog(){
+  const search=(document.getElementById('cat-search')?.value||'').toLowerCase();
+  // Fuente única de verdad: productosAdmin, la misma caché que llena
+  // listar_productos (MySQL). Así, todo lo que se guarda/edita en el Admin
+  // aparece de inmediato aquí, en "Nuestro Catálogo", sin pasos intermedios.
+  const prods=productosAdmin;
+  const filtered=prods.filter(p=>{
+    const cat=p.categoria||'';
+    const matchCat=!activeCat||cat===activeCat;
+    const matchSearch=!search||p.nombre.toLowerCase().includes(search)||cat.toLowerCase().includes(search);
+    return matchCat&&matchSearch;
+  });
+  const grid=document.getElementById('cat-grid');
+  const countRow=document.getElementById('cat-count-row');
+  if(!grid)return;
+  if(!filtered.length){
+    grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:60px;color:#aaa;"><div style="font-size:3rem;margin-bottom:12px;">🔍</div><div style="font-weight:700;">No se encontraron productos</div></div>';
+    if(countRow)countRow.innerHTML='';
+    return;
+  }
+  const isFiltering=!!(search||activeCat);
+  const visible=(showAllCatalog||isFiltering)?filtered:filtered.slice(0,FEATURED_LIMIT);
+  if(countRow){
+    if(isFiltering){
+      countRow.innerHTML=`${filtered.length} producto${filtered.length!==1?'s':''} encontrado${filtered.length!==1?'s':''}`;
+    } else if(filtered.length>FEATURED_LIMIT){
+      countRow.innerHTML=`Mostrando ${visible.length} destacados de ${filtered.length} · <a href="#" onclick="toggleShowAllCatalog();return false;" style="color:var(--green);font-weight:800;text-decoration:underline;">${showAllCatalog?'Ver solo destacados':'Ver catálogo completo →'}</a>`;
+    } else {
+      countRow.innerHTML=`${filtered.length} producto${filtered.length!==1?'s':''} disponible${filtered.length!==1?'s':''}`;
+    }
+  }
+  grid.innerHTML=visible.map(p=>{
+    const precio=Number(p.precio)||0;
+    const cat=p.categoria||'General';
+    const exento=!!Number(p.exento);
+    return `
+    <div class="prod-card fade-in">
+      <div style="height:190px;background:#fafafa;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;padding:12px;border-bottom:1px solid #f0f0f0;">
+        ${p.foto_url?`<img src="${p.foto_url}" alt="${p.nombre}" style="max-height:100%;max-width:100%;object-fit:contain;" onerror="this.parentElement.innerHTML='<div style=font-size:3rem;color:#ddd>🛒</div>'">`:'<div style="font-size:3rem;color:#ddd;">🛒</div>'}
+        <span style="position:absolute;top:10px;left:10px;background:var(--green);color:#fff;font-size:.68rem;font-weight:900;padding:3px 8px;border-radius:99px;">${cat}</span>
+        ${exento?'<span style="position:absolute;top:10px;right:10px;background:var(--yellow);color:var(--green);font-size:.62rem;font-weight:900;padding:3px 8px;border-radius:99px;">EXENTO ISV</span>':''}
+      </div>
+      <div style="padding:14px;">
+        <p style="font-size:.72rem;font-weight:800;color:#888;text-transform:uppercase;letter-spacing:.5px;margin:0 0 4px;">Pasillo ${p.pasillo}</p>
+        <h3 style="font-weight:900;font-size:.95rem;margin:0 0 4px;line-height:1.3;">${p.nombre}</h3>
+        ${p.descripcion?`<p style="font-size:.76rem;color:#999;font-weight:600;margin:0 0 10px;line-height:1.35;">${p.descripcion}</p>`:'<div style="margin-bottom:10px;"></div>'}
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px;">
+          <div>
+            <p style="font-size:.68rem;color:#aaa;font-weight:700;text-transform:uppercase;margin:0;">Precio</p>
+            <p style="font-size:1.5rem;font-weight:900;color:var(--green);margin:0;">L. ${precio.toFixed(2)}</p>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;">
+          <button class="btn btn-primary" style="height:40px;font-size:.85rem;justify-content:center;" onclick="addToCart(${p.id})">🛒 Añadir</button>
+          <button class="btn btn-ghost" style="height:40px;width:40px;padding:0;justify-content:center;" onclick="openMap(${p.pasillo},'${p.nombre.replace(/'/g,"\\'")}')">📍</button>
+          <button class="btn btn-ghost" style="height:40px;width:40px;padding:0;justify-content:center;" title="Código de barras / más información" onclick="verCodigoProducto(${p.id})">🏷️</button>
+        </div>
+      </div>
+    </div>
+  `;}).join('');
+}
+
+// =============== CARRUSEL DE OFERTAS DESTACADAS / MÁS VENDIDO (cliente) ===============
+// Cruza productos_mas_vendidos (ventas reales, servidor) con productosAdmin.
+// Si aún no hay ventas registradas, cae de forma natural a los productos más
+// recientes del catálogo para que el carrusel nunca luzca vacío.
+let carruselAutoTimer=null;
+let carruselPaused=false;
+async function renderizarCarrusel(){
+  const cont=document.getElementById('carrusel');
+  if(!cont)return;
+  if(!productosAdmin.length){
+    cont.innerHTML='<div style="color:#aaa;font-weight:700;padding:20px;">Aún no hay productos en el catálogo.</div>';
+    return;
+  }
+  let items=[];
+  let esVendido=false;
+  try{
+    const json=await apiGet('productos_mas_vendidos');
+    const masVendidos=json.data.mas_vendidos||[];
+    items=masVendidos.map(v=>{
+      const p=productoPorId(v.producto_id);
+      return p?{...p,cantidad_vendida:v.cantidad_vendida}:null;
+    }).filter(Boolean);
+    esVendido=items.length>0;
+  }catch(err){ /* si falla, usamos el fallback de abajo */ }
+  if(!items.length){
+    items=[...productosAdmin].slice(0,12);
+  }
+  cont.innerHTML=items.map(p=>{
+    const exento=!!Number(p.exento);
+    return `
+    <div class="prod-card fade-in" style="flex:0 0 200px;scroll-snap-align:start;position:relative;">
+      <div style="height:130px;background:#fafafa;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px;border-bottom:1px solid #f0f0f0;position:relative;">
+        ${p.foto_url?`<img src="${p.foto_url}" alt="${p.nombre}" style="max-height:100%;max-width:100%;object-fit:contain;" onerror="this.parentElement.innerHTML='<div style=font-size:2.2rem;color:#ddd>🛒</div>'">`:'<div style="font-size:2.2rem;color:#ddd;">🛒</div>'}
+        <span class="offer-badge">${esVendido?'🔥 MÁS VENDIDO':'✨ DESTACADO'}</span>
+      </div>
+      <div style="padding:12px;">
+        <p style="font-size:.65rem;font-weight:800;color:#888;text-transform:uppercase;letter-spacing:.4px;margin:0 0 4px;">Pasillo ${p.pasillo}</p>
+        <h3 style="font-weight:900;font-size:.85rem;margin:0 0 8px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.nombre}</h3>
+        <p style="font-size:1.15rem;font-weight:900;color:var(--green);margin:0 0 10px;">L. ${Number(p.precio).toFixed(2)}</p>
+        <button class="btn btn-primary" style="width:100%;height:34px;font-size:.75rem;justify-content:center;" onclick="addToCart(${p.id})">🛒 Añadir</button>
+      </div>
+    </div>
+  `;}).join('');
+  iniciarAutoScrollCarrusel();
+}
+function carruselScroll(dir){
+  const cont=document.getElementById('carrusel');
+  if(!cont)return;
+  cont.scrollBy({left:dir*220,behavior:'smooth'});
+}
+function carruselPause(state){carruselPaused=state;}
+function iniciarAutoScrollCarrusel(){
+  if(carruselAutoTimer)clearInterval(carruselAutoTimer);
+  carruselAutoTimer=setInterval(()=>{
+    const cont=document.getElementById('carrusel');
+    if(!cont||carruselPaused||currentPage!=='catalog')return;
+    const atEnd=cont.scrollLeft+cont.clientWidth>=cont.scrollWidth-10;
+    if(atEnd){cont.scrollTo({left:0,behavior:'smooth'});}
+    else{cont.scrollBy({left:220,behavior:'smooth'});}
+  },3500);
+}
+
+// =============== "LO MÁS VENDIDO" — sólo en el panel de Admin ===============
+// Calculado en el servidor desde las facturas reales (accion=productos_mas_vendidos)
+// y cruzado con productosAdmin para mostrar imagen/nombre/precio. No se usa en
+// la vista del cliente, según lo pedido.
+async function cargarMasVendidoAdmin(){
+  const cont=document.getElementById('admin-mas-vendido');
+  if(!cont)return;
+  let items=[];
+  try{
+    const json=await apiGet('productos_mas_vendidos');
+    const masVendidos=json.data.mas_vendidos||[];
+    items=masVendidos.map(v=>{
+      const p=productosAdmin.find(x=>x.id===v.producto_id);
+      return p?{...p,cantidad_vendida:v.cantidad_vendida}:null;
+    }).filter(Boolean);
+  }catch(err){
+    // apiGet ya mostró el toast de error; dejamos el widget como estaba
+  }
+  if(!items.length){
+    cont.innerHTML='<div style="color:#888;font-weight:700;padding:14px;font-size:.85rem;">Aún no hay ventas registradas.</div>';
+    return;
+  }
+  cont.innerHTML=items.map(p=>`
+    <div style="flex:0 0 160px;background:#f9fafb;border:1px solid #eee;border-radius:10px;overflow:hidden;">
+      <div style="height:100px;background:#fff;display:flex;align-items:center;justify-content:center;padding:8px;border-bottom:1px solid #f0f0f0;">
+        ${p.foto_url?`<img src="${p.foto_url}" alt="${p.nombre}" style="max-height:100%;max-width:100%;object-fit:contain;" onerror="this.parentElement.innerHTML='<div style=font-size:1.8rem;color:#ddd>🛒</div>'">`:'<div style="font-size:1.8rem;color:#ddd;">🛒</div>'}
+      </div>
+      <div style="padding:10px;">
+        <div style="font-weight:800;font-size:.8rem;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.nombre}</div>
+        <div style="font-size:.72rem;color:#888;font-weight:700;">Vendidos: ${p.cantidad_vendida}</div>
+        <div style="font-size:.85rem;color:var(--green);font-weight:900;">L. ${Number(p.precio).toFixed(2)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// =============== STORE MAP ===============
+const AISLE_LABELS=['Entradas','Abarrotes I','Abarrotes II','Bebidas','Lácteos I','Lácteos II','Carnicería I','Carnicería II','Verdulería I','Verdulería II','Limpieza','Cajas'];
+function openMap(aisle,name){
+  document.getElementById('map-info').textContent=`"${name}" → Pasillo ${aisle}`;
+  const grid=document.getElementById('map-grid');
+  const activeCleanups=limpiezaCache.filter(c=>c.estado==='Activa').map(c=>c.pasillo);
+  grid.innerHTML=Array.from({length:12},(_,i)=>{
+    const n=i+1;
+    const isH=n===aisle;
+    const hasAlert=activeCleanups.includes(n);
+    let cls='aisle-cell';
+    let style='';
+    if(isH){cls+=' highlight';}
+    else if(hasAlert){cls+=' alert-cell';}
+    return `<div class="${cls}">${n}<br/><span style="font-weight:600;font-size:.65rem;">${AISLE_LABELS[i]||''}</span>${hasAlert&&!isH?'<br/><span style="font-size:.6rem;color:#dc2626;">⚠️ Alerta</span>':''}</div>`;
+  }).join('');
+  openModal('map-modal');
+}
+
+// =============== CÓDIGO DE BARRAS / QR DE PRODUCTO ===============
+// Muestra el código de barras real del producto (para lectores de código de
+// barras) y un QR que enlaza directo a la ficha del producto — así, si lo
+// escanean con la cámara del celular, se abre esta misma página mostrando
+// automáticamente la información de ese producto (ver checkAbrirProductoPorURL).
+function verCodigoProducto(id){
+  const p=productoPorId(id);
+  if(!p)return;
+
+  document.getElementById('codigo-nombre').textContent=p.nombre;
+  document.getElementById('codigo-descripcion').textContent=p.descripcion||'';
+  document.getElementById('codigo-precio').textContent=Number(p.precio||0).toFixed(2);
+  document.getElementById('codigo-pasillo').textContent=p.pasillo;
+  document.getElementById('codigo-categoria').textContent=p.categoria||'General';
+
+  // Si el producto no tiene código de barra propio, se genera uno numérico
+  // estable a partir de su ID (para que el módulo de barras siempre tenga
+  // algo válido que dibujar).
+  const codigo=(p.codigo_barra&&String(p.codigo_barra).trim())||('750'+String(p.id).padStart(9,'0'));
+  document.getElementById('codigo-numero').textContent=codigo;
+
+  try{
+    JsBarcode('#codigo-barras-svg',codigo,{format:'CODE128',width:2,height:60,fontSize:14,margin:6});
+  }catch(err){
+    console.error('No se pudo generar el código de barras:',err);
+  }
+
+  const urlProducto=`${location.origin}${location.pathname}?producto=${p.id}`;
+  const qrCont=document.getElementById('codigo-qr');
+  qrCont.innerHTML='';
+  new QRCode(qrCont,{text:urlProducto,width:150,height:150,colorDark:'#16a34a',colorLight:'#ffffff'});
+
+  openModal('codigo-modal');
+}
+
+// Si alguien escanea el QR de un producto con la cámara de su celular, cae
+// aquí (?producto=ID) y esta página abre automáticamente esa ficha — no hace
+// falta ninguna app aparte, cualquier cámara moderna reconoce el QR.
+function checkAbrirProductoPorURL(){
+  const params=new URLSearchParams(location.search);
+  const id=params.get('producto');
+  if(id&&productosAdmin.length){
+    verCodigoProducto(Number(id));
+  }
+}
+
+// =============== PAYMENT ===============
+let payMethod='Efectivo';
+let cardStep=1;
+
+function setMethod(m){
+  payMethod=m;
+  cardStep=1;
+  document.getElementById('btn-cash').className=`btn ${m==='Efectivo'?'btn-primary':'btn-outline'}`;
+  document.getElementById('btn-card').className=`btn ${m==='Tarjeta'?'btn-primary':'btn-outline'}`;
+  const stepper=document.getElementById('card-stepper');
+  if(m==='Tarjeta'){
+    stepper.style.display='block';
+    document.getElementById('c-amount').textContent=document.getElementById('s-total').textContent;
+    showCardStep(1);
+  } else{
+    stepper.style.display='none';
+  }
+  updatePayBtn();
+}
+
+function updatePayBtn(){
+  const btn=document.getElementById('pay-btn');
+  if(payMethod==='Tarjeta'){
+    btn.textContent='PAGAR CON TARJETA';
+    btn.disabled=cardStep>0&&cardStep<4;
+  } else{
+    btn.textContent='EJECUTAR FACTURACIÓN';
+    btn.disabled=false;
+  }
+}
+
+function showCardStep(n){
+  cardStep=n;
+  [1,2,3,4].forEach(i=>{
+    const el=document.getElementById(`cstep${i}`);
+    if(el)el.style.display=i===n?'block':'none';
+  });
+  [1,2,3,4].forEach(i=>{
+    const c=document.getElementById(`sc${i}`);
+    if(c)c.className=`step-circle ${n>=i?'done':'pending'}`;
+  });
+  [1,2,3].forEach(i=>{
+    const l=document.getElementById(`sl${i}`);
+    if(l)l.style.background=n>i?'var(--green)':'#e5e7eb';
+  });
+  updatePayBtn();
+}
+
+function fmtCardNum(inp){
+  let v=inp.value.replace(/\D/g,'').slice(0,16);
+  inp.value=v.replace(/(.{4})/g,'$1 ').trim();
+  const disp=v.padEnd(16,'•').replace(/(.{4})/g,'$1 ').trim();
+  document.getElementById('card-num-display').textContent=disp;
+}
+function fmtExp(inp){
+  let v=inp.value.replace(/\D/g,'').slice(0,4);
+  if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);
+  inp.value=v;
+  document.getElementById('card-exp-display').textContent=v||'MM/AA';
+}
+
+function cardNext(){
+  const num=(document.getElementById('c-num').value||'').replace(/\s/g,'');
+  const name=(document.getElementById('c-name').value||'').trim();
+  const exp=(document.getElementById('c-exp').value||'').trim();
+  const cvv=(document.getElementById('c-cvv').value||'').trim();
+  if(num.length<16){toast('Error','Ingrese un número de tarjeta de 16 dígitos','red');return;}
+  if(!name){toast('Error','Ingrese el nombre del titular','red');return;}
+  if(!/^\d{2}\/\d{2}$/.test(exp)){toast('Error','Formato de vencimiento inválido (MM/AA)','red');return;}
+  const [mm,yy]=exp.split('/').map(Number);
+  const now=new Date(); const nowMM=now.getMonth()+1; const nowYY=now.getFullYear()%100;
+  if(yy<nowYY||(yy===nowYY&&mm<nowMM)){toast('Error','Tarjeta vencida','red');return;}
+  if(cvv.length<3){toast('Error','Ingrese el CVV (3 dígitos)','red');return;}
+  showCardStep(2);
+}
+function cardBack(){showCardStep(1);}
+function cardVerify(){
+  const otp=(document.getElementById('c-otp').value||'').trim();
+  if(otp.length<4){toast('Error','Ingrese el código OTP (mínimo 4 dígitos)','red');return;}
+  showCardStep(3);
+  let prog=0;
+  const bar=document.getElementById('proc-bar');
+  const title=document.getElementById('proc-title');
+  const sub=document.getElementById('proc-sub');
+  const msgs=[
+    {t:'Conectando con el banco...',s:'Estableciendo canal seguro TLS 1.3'},
+    {t:'Validando fondos...',s:'Consultando saldo disponible'},
+    {t:'Autorizando transacción...',s:'Aplicando retención temporal'},
+    {t:'Confirmando pago...',s:'Registrando en el sistema'},
+  ];
+  const iv=setInterval(()=>{
+    prog+=Math.random()*18+6;
+    if(prog>100)prog=100;
+    bar.style.width=prog+'%';
+    const idx=Math.floor(prog/25);
+    if(msgs[idx]){title.textContent=msgs[idx].t;sub.textContent=msgs[idx].s;}
+    if(prog>=100){
+      clearInterval(iv);
+      const code='AUTH-'+Math.floor(100000+Math.random()*900000);
+      document.getElementById('auth-code').textContent=code;
+      showCardStep(4);
+      setTimeout(()=>ejecutarFactura(),1600);
+    }
+  },220);
+}
+function resendOTP(){
+  document.getElementById('c-otp').value='';
+  toast('OTP Reenviado','Revise los mensajes de su banco','green');
+}
+
+function procesarPago(){
+  if(!cart.length){toast('Error','El carrito está vacío','red');return;}
+  const nombre=(document.getElementById('f-nombre')?.value||'').trim();
+  const doc=(document.getElementById('f-doc')?.value||'').trim();
+  if(!nombre||!doc){toast('Error','Complete los datos de facturación (Nombre y RTN/DNI)','red');return;}
+  if(payMethod==='Tarjeta'){
+    if(cardStep===1||document.getElementById('card-stepper').style.display==='none'){
+      setMethod('Tarjeta');
+      document.getElementById('c-amount').textContent=document.getElementById('s-total').textContent;
+    }
+    return;
+  }
+  ejecutarFactura();
+}
+
+// =============== FACTURACIÓN — servidor como única fuente de verdad ===============
+// Recoge el carrito, lo envía por POST a api.php?accion=facturar, y sólo si el
+// servidor responde éxito genera el HTML de la factura en pantalla y limpia el carrito.
+async function ejecutarFactura(){
+  if(!cart.length){toast('Error','El carrito está vacío','red');return;}
+  const nombre=(document.getElementById('f-nombre')?.value||'').trim()||'Cliente Desconocido';
+  const doc=(document.getElementById('f-doc')?.value||'').trim();
+  const email=(document.getElementById('f-email')?.value||'').trim();
+  const sub=cart.reduce((s,x)=>s+x.precio*x.cantidad,0);
+  const isv=cart.reduce((s,x)=>s+(x.exento?0:x.precio*x.cantidad*.15),0);
+  const total=sub+isv;
+
+  const payload={
+    cliente:nombre,
+    documento:doc,
+    correo:email,
+    metodo:payMethod,
+    subtotal:sub,
+    isv:isv,
+    total:total,
+    items:cart.map(it=>({productoId:it.productoId,nombre:it.nombre,precio:it.precio,cantidad:it.cantidad,exento:it.exento}))
+  };
+
+  const payBtn=document.getElementById('pay-btn');
+  if(payBtn)payBtn.disabled=true;
+
+  try{
+    const res=await fetch(`${API_URL}?accion=facturar`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    if(!res.ok) throw new Error('Error de red: '+res.status);
+    const json=await res.json();
+    if(json.status==='error') throw new Error(json.message||'No se pudo generar la factura');
+
+    const cor=correlativo();
+    const puntos=json.data.puntos??Math.floor((json.data.total??total)/10);
+    const inv={
+      id:json.data.id,correlativo:cor,
+      cliente:nombre,documento:doc,correo:email,
+      metodo:payMethod,subtotal:json.data.subtotal??sub,isv:json.data.isv??isv,total:json.data.total??total,
+      estado:'Emitida',fecha:new Date().toISOString(),
+      items:[...cart],puntos:puntos
+    };
+    const invs=loadInvoices();invs.unshift(inv);saveInvoices(invs);
+
+    showReceipt(inv);
+    clearCart();
+    setMethod('Efectivo');
+    document.getElementById('f-nombre').value='';
+    document.getElementById('f-doc').value='';
+    document.getElementById('f-email').value='';
+    document.getElementById('c-num').value='';
+    document.getElementById('c-name').value='';
+    document.getElementById('c-exp').value='';
+    document.getElementById('c-cvv').value='';
+    document.getElementById('c-otp').value='';
+    document.getElementById('card-num-display').textContent='•••• •••• •••• ••••';
+    document.getElementById('card-name-display').textContent='NOMBRE APELLIDO';
+    document.getElementById('card-exp-display').textContent='MM/AA';
+    toast('¡Factura emitida!',`Correlativo: ${cor} · Ganaste ${puntos} puntos Despensa+ 💚`,'green');
+  }catch(err){
+    console.error('ejecutarFactura falló:',err);
+    toast('Error al facturar',err.message,'red');
+  }finally{
+    if(payBtn)payBtn.disabled=false;
+  }
+}
+
+// =============== RECEIPT ===============
+function showReceipt(inv){
+  const d=new Date(inv.fecha);
+  const fmt=d.toLocaleString('es-HN');
+  const lines=inv.items.map(it=>{
+    const lin=it.precio*it.cantidad;
+    return `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span>${it.cantidad}x ${it.nombre}</span><span>L. ${lin.toFixed(2)}</span></div>`;
+  }).join('');
+  document.getElementById('receipt-content').innerHTML=`
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="font-size:1.3rem;font-weight:900;color:var(--green);">DESPENSA FAMILIAR S.A.</div>
+      <div style="font-size:.78rem;color:#666;">RTN: 0801-1990-00001</div>
+      <div style="font-size:.78rem;color:#666;">Col. Alameda, Tegucigalpa, Honduras</div>
+      <div style="border-top:1px dashed #ccc;border-bottom:1px dashed #ccc;margin:10px 0;padding:6px 0;font-size:.82rem;font-weight:700;">
+        FACTURA TRIBUTARIA — ${inv.correlativo}
+      </div>
+    </div>
+    <div style="font-size:.82rem;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;"><span>Fecha:</span><span>${fmt}</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>Cliente:</span><span>${inv.cliente}</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>RTN/DNI:</span><span>${inv.documento}</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>Pago:</span><span>${inv.metodo}</span></div>
+    </div>
+    <div style="border-top:1px dashed #ccc;padding-top:10px;margin-bottom:10px;font-size:.8rem;">${lines}</div>
+    <div style="border-top:1px dashed #ccc;padding-top:10px;font-size:.82rem;">
+      <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>L. ${inv.subtotal.toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>ISV 15%</span><span>L. ${inv.isv.toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-weight:900;font-size:1rem;margin-top:6px;"><span>TOTAL</span><span style="color:var(--green);">L. ${inv.total.toFixed(2)}</span></div>
+    </div>
+    <div style="text-align:center;margin-top:12px;padding:8px;background:#f0fdf4;border-radius:6px;font-size:.78rem;color:#16a34a;font-weight:800;">💚 Ganaste ${inv.puntos??Math.floor(inv.total/10)} puntos Despensa+</div>
+    <div style="text-align:center;margin-top:14px;font-size:.72rem;color:#aaa;">¡Gracias por su compra! · facturacion@despensafamiliar.hn</div>
+  `;
+  openModal('receipt-modal');
+}
+
+// =============== ADMIN ===============
+let selectedIds=[];
+function renderAdmin(){
+  recargarTabla(); // trae productos frescos de MySQL y re-renderiza tabla + KPIs
+  renderInvoices();recargarLimpieza();
+}
+// Ventas de hoy/mes vienen del servidor (accion=obtener_estadisticas), que
+// consulta directamente la tabla `facturas`. Productos y limpieza usan sus
+// respectivas cachés locales (productosAdmin ya viene de listar_productos).
+async function renderKPIs(){
+  const prods=productosAdmin.length;
+  const activeClean=limpiezaCache.filter(c=>c.estado==='Activa').length;
+  document.getElementById('kpi-prod').textContent=prods;
+  document.getElementById('kpi-cleanup').textContent=`${activeClean} activa${activeClean!==1?'s':''}`;
+  document.getElementById('kpi-cleanup').style.color=activeClean>0?'#f87171':'#4ade80';
+
+  try{
+    const json=await apiGet('obtener_estadisticas');
+    document.getElementById('kpi-hoy').textContent=`L. ${Number(json.data.ventas_hoy).toFixed(2)}`;
+    document.getElementById('kpi-mes').textContent=`L. ${Number(json.data.ventas_mes).toFixed(2)}`;
+  }catch(err){
+    // apiGet ya mostró el toast de error; dejamos los KPIs de venta como estaban
+  }
+}
+
+function renderAdminTable(){
+  const search=(document.getElementById('ide-search')?.value||'').toLowerCase();
+  const cat=document.getElementById('ide-cat')?.value||'';
+  const pasillo=document.getElementById('ide-pasillo')?.value||'';
+  const prods=productosAdmin.filter(p=>{
+    const ms=!search||p.nombre.toLowerCase().includes(search);
+    const mc=!cat||p.categoria===cat;
+    const mp=!pasillo||Number(p.pasillo)===Number(pasillo);
+    return ms&&mc&&mp;
+  });
+  document.getElementById('ide-count').textContent=`${prods.length} resultados`;
+  const tbody=document.getElementById('admin-tbody');
+  if(!tbody)return;
+  if(!prods.length){
+    tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:40px;color:#555;background:#1e1e2e;"><div style="font-size:2rem;margin-bottom:8px;">📦</div><div style="font-family:monospace;font-size:.85rem;">No se encontraron productos.</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML=prods.map(p=>`
+    <tr style="border-bottom:1px solid #2a2a3e;transition:.15s;" onmouseenter="this.style.background='rgba(22,163,74,.07)'" onmouseleave="this.style.background=''">
+      <td><input type="checkbox" class="row-chk" data-id="${p.id}" ${selectedIds.includes(p.id)?'checked':''} onchange="toggleRow(${p.id},this.checked)"/></td>
+      <td style="font-family:monospace;color:#606070;font-size:.78rem;">#${p.id}</td>
+      <td style="font-weight:800;color:#e0e0f0;">${p.nombre}</td>
+      <td style="font-family:monospace;color:var(--yellow);font-weight:800;">L. ${Number(p.precio).toFixed(2)}</td>
+      <td><span style="background:#303045;color:#bbb;padding:2px 10px;border-radius:99px;font-size:.75rem;font-weight:700;">${p.categoria||'Sin categoría'}</span></td>
+      <td><span style="background:#252535;color:#909090;padding:2px 8px;border-radius:4px;font-size:.75rem;font-family:monospace;">P-${p.pasillo}</span></td>
+      <td><span style="color:#4ade80;font-size:.75rem;font-weight:800;display:flex;align-items:center;gap:5px;"><span style="width:7px;height:7px;background:#4ade80;border-radius:50%;display:inline-block;"></span>ACTIVO</span></td>
+      <td style="text-align:right;">
+        <button onclick="editProductAdmin(${p.id})" style="background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.2);padding:4px 10px;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer;margin-right:4px;">✏️ Editar</button>
+        <button onclick="deleteProduct(${p.id})" style="background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.2);padding:4px 10px;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer;">🗑</button>
+      </td>
+    </tr>
+  `).join('');
+  updateBulkBtn();
+}
+
+function toggleRow(id,checked){
+  if(checked)selectedIds=[...new Set([...selectedIds,id])];
+  else selectedIds=selectedIds.filter(x=>x!==id);
+  updateBulkBtn();
+}
+function toggleAll(checked){
+  const search=(document.getElementById('ide-search')?.value||'').toLowerCase();
+  const cat=document.getElementById('ide-cat')?.value||'';
+  const pasillo=document.getElementById('ide-pasillo')?.value||'';
+  const visible=productosAdmin.filter(p=>{
+    const ms=!search||p.nombre.toLowerCase().includes(search);
+    const mc=!cat||p.categoria===cat;
+    const mp=!pasillo||Number(p.pasillo)===Number(pasillo);
+    return ms&&mc&&mp;
+  });
+  selectedIds=checked?visible.map(p=>p.id):[];
+  renderAdminTable();
+}
+function updateBulkBtn(){
+  const btn=document.getElementById('bulk-del-btn');
+  const cnt=document.getElementById('bulk-count');
+  btn.style.display=selectedIds.length?'inline-flex':'none';
+  if(cnt)cnt.textContent=selectedIds.length;
+}
+
+async function deleteProduct(id){
+  if(!confirm('¿Eliminar este producto?'))return;
+  try{
+    await apiCall('eliminar_producto',{id});
+    await recargarTabla();
+    toast('Producto eliminado','','green');
+  }catch(err){
+    // apiCall ya mostró el toast de error
+  }
+}
+async function bulkDelete(){
+  if(!confirm(`¿Eliminar ${selectedIds.length} productos?`))return;
+  try{
+    await Promise.all(selectedIds.map(id=>apiCall('eliminar_producto',{id})));
+    selectedIds=[];
+    await recargarTabla();
+    toast('Productos eliminados','','green');
+  }catch(err){
+    await recargarTabla(); // por si algunos sí se borraron antes de fallar
+  }
+}
+function resetIDE(){
+  document.getElementById('ide-search').value='';
+  document.getElementById('ide-cat').value='';
+  document.getElementById('ide-pasillo').value='';
+  renderAdminTable();
+}
+function exportCSV(){
+  const prods=productosAdmin;
+  const rows=[['ID','Código Barra','Nombre','Precio','Categoría','Pasillo'],...prods.map(p=>[p.id,p.codigo_barra||'',`"${p.nombre}"`,p.precio,p.categoria||'',p.pasillo])];
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='productos_despensa.csv';a.click();
+  toast('CSV exportado','productos_despensa.csv','green');
+}
+
+// Open product form inside admin (scrolls to it)
+function openProductFormAdmin(){
+  cancelEdit();
+  document.getElementById('admin-product-form-wrap').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function editProductAdmin(id){
+  const p=productoPorId(id);
+  if(!p)return;
+  document.getElementById('pf-id').value=p.id;
+  document.getElementById('pf-nombre').value=p.nombre;
+  document.getElementById('pf-precio').value=p.precio;
+  document.getElementById('pf-cat').value=p.categoria||'';
+  document.getElementById('pf-pasillo').value=p.pasillo;
+  document.getElementById('pf-estante').value='';
+  document.getElementById('pf-desc').value=p.descripcion||'';
+  document.getElementById('pf-img').value=p.foto_url||'';
+  document.getElementById('pf-exento').checked=!!Number(p.exento);
+  document.getElementById('form-title').innerHTML='✏️ Editar Producto: '+p.nombre;
+  document.getElementById('form-cancel-btn').style.display='inline-flex';
+  document.getElementById('form-submit-btn').textContent='💾 ACTUALIZAR PRODUCTO';
+  previewImg();
+  document.getElementById('admin-product-form-wrap').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cancelEdit(){
+  document.getElementById('pf-id').value='';
+  document.getElementById('product-form').reset();
+  document.getElementById('form-title').innerHTML='➕ Registrar Nuevo Producto';
+  document.getElementById('form-cancel-btn').style.display='none';
+  document.getElementById('form-submit-btn').textContent='💾 GUARDAR PRODUCTO';
+  previewImg();
+}
+async function saveProduct(e){
+  e.preventDefault();
+  const id=document.getElementById('pf-id').value;
+  const data={
+    nombre:document.getElementById('pf-nombre').value.trim(),
+    precio:parseFloat(document.getElementById('pf-precio').value),
+    categoria:document.getElementById('pf-cat').value,
+    pasillo:parseInt(document.getElementById('pf-pasillo').value),
+    foto_url:document.getElementById('pf-img').value.trim(),
+    descripcion:document.getElementById('pf-desc').value.trim(),
+    exento:document.getElementById('pf-exento').checked,
+  };
+  const submitBtn=document.getElementById('form-submit-btn');
+  submitBtn.disabled=true;
+  try{
+    if(id){
+      await apiCall('actualizar_producto',{...data,id:parseInt(id)});
+      toast('Producto actualizado',data.nombre,'green');
+    } else {
+      await apiCall('guardar_producto',data);
+      toast('Producto registrado',data.nombre,'green');
+    }
+    cancelEdit();
+    await recargarTabla();
+    renderCatalog();
+  }catch(err){
+    // apiCall ya mostró el toast de error; el formulario conserva lo escrito
+  }finally{
+    submitBtn.disabled=false;
+  }
+}
+function previewImg(){
+  const url=document.getElementById('pf-img')?.value||'';
+  const img=document.getElementById('pf-preview');
+  const txt=document.getElementById('pf-preview-text');
+  if(url){img.src=url;img.style.display='block';if(txt)txt.style.display='none';}
+  else{img.style.display='none';if(txt)txt.style.display='block';}
+}
+
+// =============== INVOICES ===============
+function renderInvoices(){
+  const inv=loadInvoices();
+  const tbody=document.getElementById('inv-tbody');
+  if(!tbody)return;
+  if(!inv.length){
+    tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:32px;color:#aaa;">No hay facturas emitidas aún.</td></tr>';
+    return;
+  }
+  tbody.innerHTML=inv.map(i=>`
+    <tr>
+      <td style="font-family:monospace;font-size:.78rem;font-weight:800;">${i.correlativo}</td>
+      <td style="font-size:.82rem;">${new Date(i.fecha).toLocaleString('es-HN')}</td>
+      <td style="font-weight:700;">${i.cliente}</td>
+      <td>${i.metodo}</td>
+      <td style="font-weight:900;">L. ${i.total.toFixed(2)}</td>
+      <td><span style="padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800;${i.estado==='Emitida'?'background:#dcfce7;color:#16a34a;':'background:#fee2e2;color:#dc2626;'}">${i.estado}</span></td>
+      <td style="text-align:right;">—</td>
+    </tr>
+  `).join('');
+}
+
+// La anulación de facturas y su registro de auditoría SAR se quitaron del
+// panel de Admin a pedido del cliente para simplificar la operación diaria.
+
+// =============== CLEANUP / LIMPIEZA (100% servidor) ===============
+// limpiezaCache es la caché en memoria que llena listar_limpieza (MySQL),
+// igual que productosAdmin para productos. Reportar y resolver alertas
+// llaman a api.php y luego refrescan esta caché — nada vive solo en el
+// navegador, así el estado "Resuelta" queda guardado en la base de datos.
+let limpiezaCache=[];
+async function recargarLimpieza(){
+  try{
+    const json=await apiGet('listar_limpieza');
+    limpiezaCache=(json.data.limpieza||[]).map(c=>({
+      id:Number(c.id),
+      pasillo:Number(c.pasillo),
+      desc:c.descripcion||'Incidente sin descripción',
+      estado:c.estado,
+      timestamp:c.fecha,
+    }));
+  }catch(err){
+    // apiGet ya mostró el toast de error; se conserva la caché anterior
+  }
+  renderCleanupTab();
+  updateCleanupBanner();
+}
+
+async function reportCleanup(){
+  const pasillo=parseInt(document.getElementById('cl-pasillo').value);
+  const desc=(document.getElementById('cl-desc').value||'').trim();
+  if(!pasillo){toast('Error','Seleccione el pasillo afectado','red');return;}
+  const alreadyActive=limpiezaCache.find(c=>c.pasillo===pasillo&&c.estado==='Activa');
+  if(alreadyActive){
+    toast('Alerta ya existe',`Pasillo ${pasillo} ya tiene una alerta activa`,'yellow');
+    return;
+  }
+  try{
+    await apiCall('guardar_limpieza',{pasillo,descripcion:desc||'Incidente sin descripción',estado:'Activa',fecha:new Date().toISOString().slice(0,19).replace('T',' ')});
+    document.getElementById('cl-pasillo').value='';
+    document.getElementById('cl-desc').value='';
+    await recargarLimpieza();
+    renderKPIs();
+    toast(`🚨 Alerta enviada`,`Pasillo ${pasillo} — equipo de limpieza notificado`,'red');
+  }catch(err){
+    // apiCall ya mostró el toast de error
+  }
+}
+
+async function resolveCleanup(id){
+  const item=limpiezaCache.find(c=>c.id===Number(id));
+  if(!item)return;
+  try{
+    await apiCall('actualizar_limpieza',{id:item.id,estado:'Resuelta'});
+    await recargarLimpieza();
+    renderKPIs();
+    toast('✅ Limpieza resuelta',`Pasillo ${item.pasillo} marcado como limpio`,'green');
+  }catch(err){
+    // apiCall ya mostró el toast de error
+  }
+}
+
+function renderCleanupTab(){
+  const cleanups=limpiezaCache;
+  const active=cleanups.filter(c=>c.estado==='Activa');
+  const resolved=cleanups.filter(c=>c.estado==='Resuelta');
+  // Map
+  const map=document.getElementById('cleanup-map');
+  if(map){
+    const activeAisles=active.map(c=>c.pasillo);
+    map.innerHTML=Array.from({length:12},(_,i)=>{
+      const n=i+1;
+      const hasAlert=activeAisles.includes(n);
+      return `<div style="border:2px solid ${hasAlert?'#dc2626':'#e5e7eb'};border-radius:8px;padding:12px 8px;text-align:center;font-size:.8rem;font-weight:800;background:${hasAlert?'#fee2e2':'#f9fafb'};color:${hasAlert?'#dc2626':'#555'};transition:.2s;${hasAlert?'animation:alertPulse 1.2s ease-in-out infinite;':''}">
+        <div style="font-size:1.2rem;margin-bottom:4px;">${hasAlert?'⚠️':'✓'}</div>
+        <div>P-${n}</div>
+        <div style="font-size:.65rem;color:${hasAlert?'#dc2626':'#aaa'};margin-top:2px;font-weight:600;">${AISLE_LABELS[i]}</div>
+      </div>`;
+    }).join('');
+  }
+  // Active count badge
+  const countBadge=document.getElementById('active-alerts-count');
+  if(countBadge){
+    countBadge.textContent=`${active.length} activa${active.length!==1?'s':''}`;
+    countBadge.style.display=active.length?'inline-block':'none';
+  }
+  // Active list
+  const activeList=document.getElementById('active-alerts-list');
+  if(activeList){
+    if(!active.length){
+      activeList.innerHTML='<div style="padding:32px;text-align:center;color:#16a34a;font-weight:700;"><div style="font-size:2rem;margin-bottom:8px;">✅</div>No hay alertas activas — todos los pasillos están limpios.</div>';
+    } else {
+      activeList.innerHTML=active.map(c=>{
+        const ago=timeSince(c.timestamp);
+        return `<div style="padding:16px 20px;border-bottom:1px solid #fee2e2;display:flex;align-items:center;gap:16px;background:#fff;">
+          <div style="background:#fee2e2;border:2px solid #dc2626;border-radius:10px;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="font-size:1.4rem;">🧹</div>
+            <div style="font-size:.6rem;font-weight:900;color:#dc2626;">P-${c.pasillo}</div>
+          </div>
+          <div style="flex:1;">
+            <div style="font-weight:900;font-size:.95rem;color:#111;margin-bottom:4px;">Pasillo ${c.pasillo} — ${AISLE_LABELS[c.pasillo-1]||''}</div>
+            <div style="font-size:.83rem;color:#555;margin-bottom:4px;">${c.desc}</div>
+            <div style="font-size:.75rem;color:#aaa;font-weight:700;">⏱ Hace ${ago} · ${new Date(c.timestamp).toLocaleString('es-HN')}</div>
+          </div>
+          <button onclick="resolveCleanup(${c.id})" style="background:#dcfce7;color:#16a34a;border:2px solid #86efac;padding:8px 16px;border-radius:8px;font-size:.82rem;font-weight:900;cursor:pointer;white-space:nowrap;transition:.15s;" onmouseover="this.style.background='#bbf7d0'" onmouseout="this.style.background='#dcfce7'">
+            ✅ Marcar Resuelta
+          </button>
+        </div>`;
+      }).join('');
+    }
+  }
+  // History
+  const tbody=document.getElementById('cleanup-history-tbody');
+  if(tbody){
+    if(!resolved.length){
+      tbody.innerHTML='<tr><td colspan="4" style="text-align:center;padding:24px;color:#aaa;">No hay limpiezas resueltas aún.</td></tr>';
+    } else {
+      tbody.innerHTML=resolved.map(c=>{
+        return `<tr>
+          <td style="font-size:.82rem;">${new Date(c.timestamp).toLocaleString('es-HN')}</td>
+          <td><strong>Pasillo ${c.pasillo}</strong> — ${AISLE_LABELS[c.pasillo-1]||''}</td>
+          <td style="color:#555;">${c.desc}</td>
+          <td><span style="background:#dcfce7;color:#16a34a;padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800;">✅ Resuelta</span></td>
+        </tr>`;
+      }).join('');
+    }
+  }
+}
+
+function timeSince(ts){
+  const diff=Math.floor((Date.now()-new Date(ts))/1000);
+  if(diff<60)return `${diff}s`;
+  if(diff<3600)return `${Math.floor(diff/60)}min`;
+  return `${Math.floor(diff/3600)}h`;
+}
+
+function updateCleanupBanner(){
+  const active=limpiezaCache.filter(c=>c.estado==='Activa');
+  const banner=document.getElementById('cleanup-banner');
+  const text=document.getElementById('cleanup-banner-text');
+  if(active.length&&currentPage!=='admin'){
+    const aisles=active.map(c=>`Pasillo ${c.pasillo}`).join(', ');
+    text.textContent=`🚨 Alerta de Limpieza Activa — ${aisles}`;
+    banner.classList.add('visible');
+  } else {
+    banner.classList.remove('visible');
+  }
+}
+
+// =============== TABS ===============
+function switchTab(name){
+  ['products','invoices','cleanup'].forEach(t=>{
+    document.getElementById(`tab-${t}`).className=`tab-btn ${t===name?'active':''}`;
+    document.getElementById(`tab-${t}-content`).style.display=t===name?'block':'none';
+  });
+  if(name==='invoices')renderInvoices();
+  if(name==='cleanup')recargarLimpieza();
+}
+
+// =============== MODALS ===============
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('click',e=>{
+  if(e.target.classList.contains('modal-bg'))e.target.classList.remove('open');
+});
+
+// =============== TOAST ===============
+function toast(title,desc,type='green'){
+  const el=document.createElement('div');
+  const colors={green:'#16a34a',red:'#dc2626',yellow:'#b45309'};
+  el.style.cssText=`background:#fff;border-left:4px solid ${colors[type]||colors.green};border-radius:8px;padding:12px 16px;box-shadow:0 4px 20px rgba(0,0,0,.15);min-width:220px;max-width:340px;pointer-events:auto;animation:fadeInUp .3s ease;`;
+  el.innerHTML=`<div style="font-weight:900;font-size:.88rem;color:#111;">${title}</div>${desc?`<div style="font-size:.78rem;color:#666;margin-top:2px;">${desc}</div>`:''}`;
+  const container=document.getElementById('toast');
+  container.appendChild(el);
+  setTimeout(()=>el.remove(),type==='red'?7000:3500); // los errores quedan más tiempo, para no perdérselos
+}
+
+// =============== BACKGROUND MUSIC (archivo de audio real) ===============
+// Antes era una melodía generada por código (osciladores). Ahora reproduce
+// un archivo .mp3 real en loop — ver el elemento <audio id="bg-music"> en el
+// HTML. Para cambiar la canción, solo reemplaza el archivo musica-fondo.mp3
+// en el servidor (mismo nombre) o cambia el atributo src de ese <audio>.
+const bgMusic=document.getElementById('bg-music');
+let musicPlaying=false;
+const MUSIC_VOLUME_NORMAL=0.35; // volumen normal de la música (0 a 1)
+
+function startMusic(){
+  if(!bgMusic)return;
+  bgMusic.volume=MUSIC_VOLUME_NORMAL;
+  bgMusic.play().catch(()=>{ /* el navegador puede bloquear autoplay hasta que haya un clic; se reintenta en el próximo click del usuario */ });
+  musicPlaying=true;
+  updateMusicBtn();
+}
+
+function stopMusic(){
+  if(bgMusic)bgMusic.pause();
+  musicPlaying=false;
+  updateMusicBtn();
+}
+
+// Baja el volumen del archivo mientras habla el asistente o mientras escucha
+// el micrófono (para que la música no se cuele en la grabación de voz), y lo
+// restaura suavemente al terminar. `level` permite un duck más profundo para
+// el micrófono que para cuando solo habla el asistente.
+let duckFadeTimer=null;
+function duckMusicVolume(duck,level=0.12){
+  if(!bgMusic)return;
+  if(duckFadeTimer)clearInterval(duckFadeTimer);
+  const target=duck?level:MUSIC_VOLUME_NORMAL;
+  const start=bgMusic.volume;
+  const steps=10;
+  let i=0;
+  duckFadeTimer=setInterval(()=>{
+    i++;
+    bgMusic.volume=start+(target-start)*(i/steps);
+    if(i>=steps){clearInterval(duckFadeTimer);duckFadeTimer=null;bgMusic.volume=target;}
+  },35);
+}
+
+function toggleMusic(){
+  if(musicPlaying){stopMusic();}
+  else{startMusic();}
+}
+
+function updateMusicBtn(){
+  const btn=document.getElementById('music-toggle-btn');
+  if(btn){btn.textContent=musicPlaying?'🔇 Silenciar':'🔊 Música';}
+}
+
+// =============== ASISTENTE VIRTUAL (proactivo + voz) ===============
+let assistantGreeted=false;
+let assistantVoiceOn=true;
+
+function toggleAssistant(){
+  const panel=document.getElementById('assistant-panel');
+  const opening=panel.style.display!=='flex';
+  panel.style.display=opening?'flex':'none';
+  if(opening&&!assistantGreeted)showAssistantWelcome();
+}
+
+function assistantAppendBubble(html,fromUser){
+  const box=document.getElementById('assistant-messages');
+  if(!box)return;
+  const bubble=document.createElement('div');
+  bubble.style.cssText=`max-width:85%;box-sizing:border-box;padding:10px 14px;border-radius:14px;font-size:.83rem;line-height:1.45;font-weight:600;word-break:break-word;overflow-wrap:break-word;${fromUser?'align-self:flex-end;background:var(--yellow);color:var(--green);border-bottom-right-radius:4px;':'align-self:flex-start;background:#fff;color:#333;border:1px solid #e5e7eb;border-bottom-left-radius:4px;'}`;
+  bubble.innerHTML=html;
+  box.appendChild(bubble);
+  box.scrollTop=box.scrollHeight;
+}
+// Guarda el último texto que dijo el bot (sin etiquetas HTML), para poder
+// identificar productos si el cliente luego dice "agrega esos productos".
+let assistantUltimoTextoBot='';
+function assistantSay(html){
+  assistantAppendBubble(html,false);
+  assistantSpeak(html);
+  const tmp=document.createElement('div');
+  tmp.innerHTML=html;
+  assistantUltimoTextoBot=(tmp.textContent||tmp.innerText||'').trim();
+}
+
+function assistantQuickReplies(options){
+  const box=document.getElementById('assistant-messages');
+  if(!box)return;
+  const wrap=document.createElement('div');
+  wrap.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:100%;box-sizing:border-box;';
+  // white-space:normal (no nowrap) + max-width:100% en cada chip: sin esto,
+  // una etiqueta larga como "🩺 Tengo una condición de salud" se salía del
+  // panel angosto (320px) y quedaba flotando encima del contenido de la
+  // página — eso era la causa real del texto "encimado" que se veía.
+  wrap.innerHTML=options.map(o=>`<button class="chip inactive" style="font-size:.7rem;padding:6px 12px;white-space:normal;max-width:100%;word-break:break-word;" onclick="assistantHandleAction('${o.action}')">${o.label}</button>`).join('');
+  box.appendChild(wrap);
+  box.scrollTop=box.scrollHeight;
+}
+
+const ASSISTANT_MENU=[
+  {label:'🛒 Ver catálogo',action:'catalogo'},
+  {label:'📍 Buscar un producto',action:'buscar'},
+  {label:'💳 Métodos de pago',action:'pago'},
+  {label:'🎉 Promociones',action:'promos'},
+  {label:'🍳 Dame una idea de receta',action:'receta'},
+  {label:'🩺 Tengo una condición de salud',action:'salud'}
+];
+
+// Saludo según la hora — pequeño toque de personalidad y proactividad.
+function saludoHora(){
+  const h=new Date().getHours();
+  if(h<12)return '¡Buenos días';
+  if(h<19)return '¡Buenas tardes';
+  return '¡Buenas noches';
+}
+
+// Bienvenida automática: se dispara la primera vez que el cliente abre el chat
+// o entra al catálogo — proactiva, cálida y con menú de acciones rápidas.
+function showAssistantWelcome(){
+  if(assistantGreeted)return;
+  assistantGreeted=true;
+  document.getElementById('assistant-panel').style.display='flex';
+  assistantSay(`${saludoHora()}! 👋 Soy el asistente de <b>Despensa Familiar S.A.</b>. Dime qué necesitas y lo voy agregando a tu carrito automáticamente. Si tienes alguna condición de salud (diabetes, hipertensión, celiaquía...) también te recomiendo productos aptos 🩺. Cuando ya tengas todo, dime "ir a caja" o presiona el botón para facturar. ¿Con qué empezamos?`);
+  assistantQuickReplies(ASSISTANT_MENU);
+}
+
+// =============== PEDIDO DEL ASISTENTE (carrito real, sin lista aparte) ===============
+// Cada producto que el asistente reconoce se agrega DIRECTO al carrito real
+// (mismo array `cart` que usa el catálogo), sin pasos intermedios ni frases
+// mágicas obligatorias — así el cliente ve su carrito crecer automáticamente
+// a medida que pide, y decide cuándo ir a Caja (por botón o diciéndolo).
+function assistantResumenCarrito(){
+  if(!cart.length)return '';
+  const items=cart.map(x=>`${x.cantidad}× ${x.nombre}`).join(', ');
+  return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #ddd;font-size:.76rem;color:#666;">🛒 Tu carrito: ${items}</div>`;
+}
+
+// Navega a Caja con lo que ya haya en el carrito real — el cliente decide
+// el momento, ya sea con el botón o diciendo una de las FINALIZAR_HINTS.
+function assistantIrACaja(){
+  if(!cart.length){
+    assistantSay('Tu carrito todavía está vacío 🙂 Dime qué productos necesitas y los voy agregando.');
+    return;
+  }
+  const cantidadTotal=cart.reduce((s,x)=>s+x.cantidad,0);
+  assistantSay(`¡Perfecto! Tienes ${cantidadTotal} producto${cantidadTotal!==1?'s':''} en tu carrito 🛒 Te llevo a Caja para que completes tu factura.`);
+  toast('Vamos a Caja','Tu carrito está listo para facturar','green');
+  setTimeout(()=>goTo('checkout'),500);
+}
+
+// Frases que indican que el cliente ya terminó de pedir y quiere ir a pagar.
+const FINALIZAR_HINTS=/eso es todo|nada mas|ya esta|ya termine|ya termino|es todo|asi esta bien|listo asi|ir a (la )?caja|quiero pagar|vamos a pagar|finalizar compra|llevame a caja|ya no necesito|con eso es suficiente/;
+
+// Navegación entre áreas del sitio con lenguaje natural ("llévame a
+// bienestar", "ábreme el catálogo"). El verbo de movimiento es obligatorio
+// para no confundir con una pregunta normal que solo mencione la palabra.
+const LLEVAME_HINTS=/llevame|llévame|ll[eé]vame|ve a|vamos a|abre(me)?|abrir|abreme|mu[eé]strame|ir al?|entrar a/;
+const NAVEGACION_DESTINOS=[
+  {regex:/bienestar/,pagina:'bienestar',nombre:'el área de Bienestar'},
+  {regex:/catalogo|catálogo|productos|tienda/,pagina:'catalog',nombre:'el catálogo'},
+  {regex:/caja|pagar|facturar|checkout/,pagina:'checkout',nombre:'Caja'},
+  {regex:/admin|administracion|administración/,pagina:'admin',nombre:'Administración'}
+];
+function detectarNavegacion(q){
+  // Con verbo de movimiento ("llévame a...") siempre cuenta. Sin verbo, solo
+  // si el mensaje es corto (2-3 palabras) y prácticamente solo nombra el
+  // destino — así "área bienestar" navega, pero una frase larga que solo
+  // MENCIONA la palabra de pasada no dispara una navegación no deseada.
+  const palabrasQ=q.split(/\s+/).filter(Boolean);
+  const tieneVerbo=LLEVAME_HINTS.test(q);
+  const esCorta=palabrasQ.length<=3;
+  if(!tieneVerbo&&!esCorta)return null;
+  for(const d of NAVEGACION_DESTINOS){
+    if(d.regex.test(q))return d;
+  }
+  return null;
+}
+
+function assistantHandleAction(action){
+  if(action.startsWith('mapa:')){
+    const [,pasillo,...rest]=action.split(':');
+    openMap(Number(pasillo),rest.join(':'));
+    return;
+  }
+  if(action.startsWith('list:')){
+    const id=Number(action.split(':')[1]);
+    const p=addToCartSilencioso(id);
+    if(p){
+      assistantSay(`✅ Agregué <b>${p.nombre}</b> a tu carrito. ¿Algo más o ya tienes todo?${assistantResumenCarrito()}`);
+      toast('Agregado al carrito',p.nombre,'green');
+      assistantQuickReplies([
+        {label:'➕ Buscar otro producto',action:'buscar'},
+        {label:'🧾 Ir a Caja',action:'finalizar'}
+      ]);
+    }
+    return;
+  }
+  if(action==='finalizar'){
+    assistantIrACaja();
+    return;
+  }
+  const labels={catalogo:'Ver catálogo',buscar:'Buscar un producto',pago:'Métodos de pago',promos:'Promociones',receta:'Dame una idea de receta',salud:'Tengo una condición de salud'};
+  assistantAppendBubble(labels[action]||action,true);
+  switch(action){
+    case 'catalogo':
+      assistantSay('¡Perfecto! Te llevo al catálogo completo 🛍️');
+      setTimeout(()=>{goTo('catalog');},500);
+      break;
+    case 'buscar':
+      assistantSay('Escribe o dime por voz el nombre del producto que buscas (ej. "leche", "arroz", "cloro") y te digo en qué pasillo está.');
+      document.getElementById('assistant-input').focus();
+      break;
+    case 'pago':
+      assistantSay('Aceptamos <b>Efectivo</b> y <b>Tarjeta Online</b> 💳. Si tu compra total es de <b>L. 800 o más</b>, aplicamos automáticamente un <b>10% de descuento</b> en caja.');
+      break;
+    case 'promos':
+      assistantSay('🎉 Promoción activa: <b>10% de descuento</b> en compras desde <b>L. 800</b>. Además, muchos productos básicos están <b>exentos de ISV</b> — lo verás marcado con una etiqueta amarilla en cada producto.');
+      break;
+    case 'receta':
+      assistantSugerirReceta();
+      break;
+    case 'salud':
+      assistantSay('Cuéntame cuál es tu condición: <b>diabetes</b>, <b>hipertensión</b>, <b>celiaquía</b>, <b>colesterol alto</b> o <b>intolerancia a la lactosa</b>, y te muestro productos aptos de nuestro inventario 🩺.');
+      document.getElementById('assistant-input').focus();
+      break;
+  }
+}
+
+// =============== ASISTENTE — RECOMENDACIONES POR CONDICIÓN DE SALUD ===============
+// Palabras que disparan la detección de una condición de salud en lo que
+// escribe/dice el cliente (coincide con las mismas familias de palabras que
+// palabras_clave en la tabla restricciones_salud).
+const SALUD_HINTS=/diabet|hipertens|presion alta|celiac|celiaqu|gluten|colesterol|triglicerido|lactosa/;
+
+// Frases que indican que el cliente quiere que le armen un carrito NUEVO
+// (con una condición/cantidad específica) — dispara una elección fresca de
+// la IA sobre el inventario completo.
+const CARRITO_HINTS=/arma\w*\s+(el\s+|un\s+|mi\s+)?carrito|agregame\s+(el\s+|un\s+)?carrito|hazme\s+(el\s+|un\s+)?carrito|carrito\s+con\s+productos|llename\s+el\s+carrito/;
+// Frases que indican que el cliente se refiere a lo que el asistente YA
+// recomendó en el mensaje anterior ("agrega esos productos", "me los
+// llevo") — no hace falta preguntarle otra vez a la IA, ya sabemos qué
+// productos mencionó.
+const AGREGAR_RECOMENDADOS_HINTS=/agrega(me|los|le)?\s*(esos|estos|los|las|todos)?\s*(producto|articulo)s?|ponlos?\s+en\s+el\s+carrito|agregarlos?\s+al\s+carrito|sumalos?\s+al\s+carrito|los\s+quiero(\s+todos)?|me\s+los?\s+llevo|quiero\s+pedir\s+(esos|estos|aqui)/;
+// Cuando el cliente dice "agrega esos productos" / "me los llevo" refiriéndose
+// a lo que el asistente YA recomendó, se revisa el último mensaje del bot
+// buscando nombres reales del inventario, y se agregan de verdad al carrito.
+function assistantAgregarUltimosRecomendados(){
+  if(!assistantUltimoTextoBot){
+    assistantSay('Aún no te he recomendado productos en esta conversación. ¿Quieres que te arme un carrito?');
+    return;
+  }
+  const textoNorm=normalizar(assistantUltimoTextoBot);
+  const encontrados=productosAdmin.filter(p=>textoNorm.includes(normalizar(p.nombre)));
+  if(!encontrados.length){
+    assistantSay('No logré identificar productos específicos en lo último que hablamos. Dime el nombre exacto o pídeme que te arme un carrito nuevo.');
+    return;
+  }
+  encontrados.forEach(p=>addToCartSilencioso(p.id));
+  const listaTxt=encontrados.map(p=>`• ${p.nombre} — L. ${Number(p.precio).toFixed(2)}`).join('<br>');
+  assistantSay(`✅ Agregué esto a tu carrito:<br>${listaTxt}${assistantResumenCarrito()}`);
+  assistantQuickReplies([
+    {label:'🧾 Ir a Caja',action:'finalizar'},
+    {label:'➕ Buscar otro producto',action:'buscar'}
+  ]);
+}
+
+// Detecta frases tipo "4 de harina, 5 de huevos, 3 de mantequilla" — el
+// patrón "número + de + palabra" es bastante específico de una lista de
+// compras dictada, así que el riesgo de confundirlo con charla normal es bajo.
+const LISTA_CANTIDAD_HINTS=/\d+\s+de\s+[a-záéíóúñ]/i;
+
+// Separa el mensaje en pares {cantidad, nombreBuscado}, uno por cada
+// "N de producto" que aparezca, sin importar si vienen separados por comas,
+// "y", o punto y coma.
+function parsearListaConCantidades(texto){
+  const resultado=[];
+  const partes=texto.split(/,|;|\by\b/i).map(p=>p.trim()).filter(Boolean);
+  for(const parte of partes){
+    const m=parte.match(/(\d+)\s+de\s+(.+)/i);
+    if(m){
+      const cantidad=Math.max(1,Math.min(50,parseInt(m[1],10)));
+      const nombreBuscado=normalizar(m[2].trim());
+      if(nombreBuscado)resultado.push({cantidad,nombreBuscado});
+    }
+  }
+  return resultado;
+}
+
+// Busca el producto real del inventario que mejor coincide con lo que se
+// dictó ("harina" -> "Harina de Trigo 1kg"), igual que la búsqueda por voz
+// del catálogo: primero coincidencia exacta, luego por contención, luego por
+// palabra suelta.
+function buscarProductoAproximado(nombreBuscado){
+  let p=productosAdmin.find(x=>normalizar(x.nombre)===nombreBuscado);
+  if(p)return p;
+  p=productosAdmin.find(x=>{
+    const np=normalizar(x.nombre);
+    return np.includes(nombreBuscado)||nombreBuscado.includes(np);
+  });
+  if(p)return p;
+  const palabras=nombreBuscado.split(/\s+/).filter(w=>w.length>2);
+  return productosAdmin.find(x=>{
+    const np=normalizar(x.nombre);
+    return palabras.some(w=>np.includes(w));
+  })||null;
+}
+
+// Agrega al carrito REAL cada producto de la lista dictada, con la cantidad
+// exacta que se pidió — funciona igual si vino por voz o escrito.
+function assistantAgregarListaConCantidades(mensaje){
+  const items=parsearListaConCantidades(mensaje);
+  if(!items.length){
+    assistantSay('No logré identificar las cantidades. Intenta así: "4 de harina, 5 de huevos, 3 de mantequilla".');
+    return;
+  }
+  const agregados=[];
+  const noEncontrados=[];
+  items.forEach(({cantidad,nombreBuscado})=>{
+    const p=buscarProductoAproximado(nombreBuscado);
+    if(p){
+      for(let i=0;i<cantidad;i++)addToCartSilencioso(p.id);
+      agregados.push(`${cantidad}x ${p.nombre}`);
+    }else{
+      noEncontrados.push(nombreBuscado);
+    }
+  });
+  let msg='';
+  if(agregados.length)msg+=`✅ Agregué:<br>${agregados.map(a=>'• '+a).join('<br>')}`;
+  if(noEncontrados.length)msg+=`${msg?'<br><br>':''}⚠️ No encontré en el inventario: ${noEncontrados.join(', ')}`;
+  if(agregados.length)msg+=assistantResumenCarrito();
+  assistantSay(msg);
+  if(agregados.length){
+    assistantQuickReplies([
+      {label:'🧾 Ir a Caja',action:'finalizar'},
+      {label:'➕ Buscar otro producto',action:'buscar'}
+    ]);
+  }
+}
+
+const NUMEROS_TEXTO={uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15};
+// Extrae cuántos productos pidió (dígitos o número escrito); 5 por defecto.
+function extraerCantidad(texto){
+  const q=normalizar(texto);
+  const num=q.match(/\b(\d{1,2})\b/);
+  if(num)return Math.max(1,Math.min(15,parseInt(num[1],10)));
+  for(const palabra in NUMEROS_TEXTO){
+    if(new RegExp(`\\b${palabra}\\b`).test(q))return NUMEROS_TEXTO[palabra];
+  }
+  return 5;
+}
+
+// Arma el carrito usando la misma base de datos de recomendaciones que la
+// consulta de salud (tabla producto_restriccion) — sin IA, 100% reglas fijas.
+// Solo funciona para las condiciones ya etiquetadas (diabetes, hipertensión,
+// celiaquía, colesterol alto, intolerancia a la lactosa).
+async function assistantArmarCarrito(mensaje){
+  const cantidad=extraerCantidad(mensaje);
+  try{
+    const json=await apiGet('productos_por_condicion',{mensaje});
+    const {condicion,productos}=json.data;
+    if(!condicion){
+      assistantSay('Para armarte un carrito automático necesito que menciones una condición conocida: diabetes, hipertensión, celiaquía, colesterol alto o intolerancia a la lactosa. También puedes decirme algo como "4 de harina, 5 de huevos" y te lo agrego tal cual.');
+      return;
+    }
+    const seleccion=productos.slice(0,cantidad);
+    if(!seleccion.length){
+      assistantSay(`No tengo productos etiquetados como aptos para ${condicion} en el inventario todavía.`);
+      return;
+    }
+    seleccion.forEach(p=>addToCartSilencioso(p.id));
+    const listaTxt=seleccion.map(p=>`• ${p.nombre} — L. ${Number(p.precio).toFixed(2)}`).join('<br>');
+    assistantSay(`✅ Agregué estos ${seleccion.length} productos aptos para ${condicion}:<br>${listaTxt}${assistantResumenCarrito()}`);
+    assistantQuickReplies([
+      {label:'🧾 Ir a Caja',action:'finalizar'},
+      {label:'➕ Buscar otro producto',action:'buscar'}
+    ]);
+  }catch(err){
+    assistantSay('No pude armar el carrito automáticamente en este momento. Intenta de nuevo.');
+  }
+}
+
+// Le pregunta al servidor (accion=productos_por_condicion) qué condición se
+// detectó en el mensaje y qué productos del inventario REAL son aptos para
+// ella, y pinta la respuesta + botones para añadir cada producto al carrito
+// (reutilizando 'list:ID', el mismo mecanismo que ya usa assistantSugerirReceta).
+async function assistantResponderSalud(mensajeOriginal){
+  try{
+    const json=await apiGet('productos_por_condicion',{mensaje:mensajeOriginal});
+    const {condicion,descripcion,productos}=json.data;
+    if(!condicion){
+      assistantSay('Cuéntame un poco más — ¿tienes diabetes, hipertensión, celiaquía, colesterol alto o intolerancia a la lactosa? Así te recomiendo productos seguros de nuestro inventario.');
+      return;
+    }
+    if(!productos.length){
+      assistantSay(`Detecté que mencionas <b>${condicion}</b>. ${descripcion||''} Por ahora no tengo productos etiquetados para esta condición en el catálogo — pregunta en tienda por nuevas existencias. Recuerda que esto es orientación general y no sustituye la indicación de tu médico o nutricionista.`);
+      return;
+    }
+    assistantSay(`Detecté que mencionas <b>${condicion}</b>. ${descripcion||''} Aquí tienes ${productos.length} producto${productos.length!==1?'s':''} de nuestro inventario que son una buena opción para ti (esto es orientación general, no sustituye a tu médico):`);
+    assistantQuickReplies(productos.map(p=>({label:`🛒 Añadir ${p.nombre}`,action:`list:${p.id}`})));
+  }catch(err){
+    assistantSay('No pude consultar las recomendaciones de salud en este momento. Intenta de nuevo en un momento.');
+  }
+}
+
+// Sugiere una receta sencilla usando categorías reales del catálogo — un
+// toque "divertido y lógico" que además empuja productos concretos.
+const IDEAS_RECETA=[
+  {titulo:'Baleadas hondureñas',cats:['Abarrotes','Lácteos'],texto:'¿Qué tal unas <b>baleadas</b>? Con tortilla de harina, frijoles, queso y crema tienes una cena lista en minutos 🌮.'},
+  {titulo:'Pollo a la plancha con vegetales',cats:['Carnicería','Verdulería'],texto:'Te propongo <b>pollo a la plancha con vegetales salteados</b> — rápido, ligero y con productos frescos de hoy 🍗🥦.'},
+  {titulo:'Sopa de frijoles con arroz',cats:['Abarrotes'],texto:'Un clásico que nunca falla: <b>arroz con frijoles y huevo frito</b>. Económico, nutritivo y siempre a mano en Abarrotes 🍚.'}
+];
+function assistantSugerirReceta(){
+  const idea=IDEAS_RECETA[Math.floor(Math.random()*IDEAS_RECETA.length)];
+  assistantSay(idea.texto);
+  const sugeridos=productosAdmin.filter(p=>idea.cats.includes(p.categoria)).slice(0,3);
+  if(sugeridos.length){
+    assistantQuickReplies(sugeridos.map(p=>({label:`🛒 Añadir ${p.nombre}`,action:`list:${p.id}`})));
+  }
+}
+
+
+function assistantSend(){
+  const input=document.getElementById('assistant-input');
+  const text=(input.value||'').trim();
+  if(!text)return;
+  assistantAppendBubble(text,true);
+  input.value='';
+  setTimeout(()=>assistantReply(text),300);
+}
+
+// Normaliza acentos y signos para que "ubicacion", "¿ubicación?" y "Ubicación"
+// empaten igual, y quita puntuación que a veces agrega el reconocimiento de voz.
+function normalizar(s){
+  return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?¡!.,]/g,'').trim();
+}
+
+// Distancia de edición simple (Levenshtein) — permite tolerar pequeños errores
+// de transcripción de voz (ej. "aceyte" vs "aceite") sin depender de librerías externas.
+function distanciaEdicion(a,b){
+  if(Math.abs(a.length-b.length)>3)return 99; // corte rápido, muy distintas en longitud
+  const m=a.length,n=b.length;
+  const dp=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++)dp[0][j]=j;
+  for(let i=1;i<=m;i++){
+    for(let j=1;j<=n;j++){
+      dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j-1],dp[i-1][j],dp[i][j-1]);
+    }
+  }
+  return dp[m][n];
+}
+
+// Palabras de relleno que no aportan al buscar un producto por voz/texto,
+// para no confundir "quiero" o "dame" con parte del nombre del producto.
+const STOP_WORDS=new Set(['quiero','dame','busco','necesito','tienen','tienes','hay','el','la','los','las','un','una','de','por','favor','porfavor','para','me','puedes','podrias','podrías']);
+
+// Intenta responder el texto dado. Devuelve true si encontró una respuesta
+// específica (producto o intención reconocida) y ya la mostró; false si no
+// entendió nada, para que quien llama pueda probar otra transcripción o
+// mostrar el mensaje genérico de "no entendí".
+function assistantAnswerFor(text){
+  const q=normalizar(text);
+  if(!q)return false;
+  // Se revisa primero si el cliente está indicando que ya terminó su pedido
+  // ("eso es todo", "quiero pagar"...) — esta señal manda por encima de
+  // cualquier posible coincidencia de nombre de producto.
+  if(FINALIZAR_HINTS.test(q)){assistantIrACaja();return true;}
+  // Navegación por voz/texto a otras áreas del sitio ("llévame a bienestar",
+  // "abre el catálogo", etc.) — "ir a caja" ya se resolvió arriba con el
+  // flujo completo de facturación, así que aquí van los demás destinos.
+  const destinoNav=detectarNavegacion(q);
+  if(destinoNav){
+    assistantSay(`¡Claro! Te llevo a ${destinoNav.nombre} 🚀`);
+    setTimeout(()=>goTo(destinoNav.pagina),500);
+    return true;
+  }
+  // El menú de opciones ya no aparece solo después de cada respuesta libre de
+  // la IA (para no saturar el chat) — se puede volver a pedir escribiendo esto.
+  if(/^(menu|menú|ayuda|opciones)$/.test(q)){
+    assistantSay('Claro, aquí tienes las opciones rápidas:');
+    assistantQuickReplies(ASSISTANT_MENU);
+    return true;
+  }
+  // Se revisa antes que la charla general de salud: si el cliente pide que le
+  // "armen un carrito", eso es una ACCIÓN concreta (agregar productos reales
+  // al carrito), no solo conversación — así que manda por encima de todo lo
+  // demás, incluida la detección de una condición de salud en el mismo mensaje.
+  // Máxima prioridad: si el cliente dicta una lista con cantidades exactas
+  // ("4 de harina, 5 de huevos"), eso es más específico que pedir un carrito
+  // genérico armado por la IA — se agregan esos productos exactos, tal cual.
+  if(LISTA_CANTIDAD_HINTS.test(q)){assistantAgregarListaConCantidades(text);return true;}
+  // Primero: ¿se refiere a lo que el asistente YA recomendó? (más específico)
+  if(AGREGAR_RECOMENDADOS_HINTS.test(q)){assistantAgregarUltimosRecomendados();return true;}
+  // Si no, ¿pide un carrito nuevo armado desde cero?
+  if(CARRITO_HINTS.test(q)){assistantArmarCarrito(text);return true;}
+  // Se revisa antes que la búsqueda por nombre de producto: si el cliente
+  // menciona una condición de salud, eso manda sobre cualquier coincidencia
+  // accidental con el nombre de un producto.
+  if(SALUD_HINTS.test(q)){assistantResponderSalud(text);return true;}
+  const prods=productosAdmin;
+  const palabras=q.split(/\s+/).filter(w=>w.length>2&&!STOP_WORDS.has(w));
+  // Si el mensaje es una frase larga (pregunta, comentario, petición general),
+  // es una conversación, no el nombre de un producto — se salta la búsqueda
+  // "difusa" por palabra suelta para no confundir, por ejemplo, "asma" con
+  // "queso crema" solo porque alguna letra coincide por casualidad.
+  const pareceNombreDeProducto=palabras.length<=4;
+  let found=pareceNombreDeProducto?prods.find(p=>{
+    const nombre=normalizar(p.nombre);
+    return nombre.includes(q)||palabras.some(w=>nombre.includes(w));
+  }):prods.find(p=>normalizar(p.nombre)===q); // frase larga: solo coincidencia exacta
+  // Si no hubo coincidencia exacta, se intenta con tolerancia a errores de
+  // transcripción: cada palabra del texto contra cada palabra del nombre.
+  if(!found&&palabras.length&&pareceNombreDeProducto){
+    found=prods.find(p=>{
+      const nombrePalabras=normalizar(p.nombre).split(/\s+/);
+      return palabras.some(w=>nombrePalabras.some(nw=>nw.length>3&&distanciaEdicion(w,nw)<=1));
+    });
+  }
+  if(found){
+    const exentoTxt=Number(found.exento)?' <span style="color:var(--green);">(exento de ISV 🌿)</span>':'';
+    assistantSay(`📍 <b>${found.nombre}</b> lo encuentras en el <b>Pasillo ${found.pasillo}</b>, a <b>L. ${Number(found.precio).toFixed(2)}</b>${exentoTxt}.`);
+    const opciones=[
+      {label:'🗺️ Ver en el mapa',action:`mapa:${found.pasillo}:${found.nombre.replace(/'/g,'')}`},
+      {label:'🛒 Añadir al carrito',action:`list:${found.id}`}
+    ];
+    // Cross-sell: un producto más de la misma categoría, para conversión.
+    const complemento=prods.find(p=>p.categoria===found.categoria&&p.id!==found.id);
+    if(complemento)opciones.push({label:`✨ También: ${complemento.nombre}`,action:`list:${complemento.id}`});
+    assistantQuickReplies(opciones);
+    return true;
+  }
+  if(/pago|tarjeta|efectivo|cuotas/.test(q)){assistantHandleAction('pago');return true;}
+  if(/promo|descuento|oferta/.test(q)){assistantHandleAction('promos');return true;}
+  if(/receta|cocinar|cenar|almuerzo|comida/.test(q)){assistantSugerirReceta();return true;}
+  if(/pasillo|donde|ubicaci/.test(q)){
+    assistantSay('Dime el nombre (o parte del nombre) del producto que buscas — ej. "aceite", "pollo", "yogur" — y te digo el pasillo exacto 📍.');
+    return true;
+  }
+  if(/factura|recibo|comprobante/.test(q)){
+    assistantSay('Al finalizar tu compra en <b>Caja</b>, completa tus datos y presiona <b>EJECUTAR FACTURACIÓN</b>. Tu factura fiscal aparecerá en pantalla y podrás imprimirla.');
+    return true;
+  }
+  if(/hola|buenas|hey|que tal/.test(q)){
+    assistantSay(`${saludoHora()}! 😊 ¿Buscas algún producto, quieres saber sobre pagos o te doy una idea para cocinar?`);
+    return true;
+  }
+  if(/gracias/.test(q)){
+    assistantSay('¡Con gusto! Que tengas una excelente compra en Despensa Familiar 🛒💚');
+    return true;
+  }
+  if(/chiste|broma/.test(q)){
+    assistantSay('🥑 ¿Por qué el aguacate llegó tarde? Porque estaba muy maduro para apurarse. Ahora sí, ¿en qué te ayudo? 😄');
+    return true;
+  }
+  return false;
+}
+
+function assistantReply(text){
+  if(assistantAnswerFor(text))return;
+  // El asistente de compras NO usa IA — eso quedó reservado exclusivamente
+  // para el área de Bienestar. Aquí, si ninguna regla coincide, se muestra
+  // el menú de opciones de siempre.
+  assistantSay('No estoy seguro de haber entendido 🤔 Puedo ayudarte con esto:');
+  assistantQuickReplies(ASSISTANT_MENU);
+}
+
+// Variante para resultados de voz: Chrome entrega varias transcripciones
+// alternativas de la misma frase (maxAlternatives=3). Si la mejor no
+// coincide con nada, se prueban las siguientes antes de rendirse — así se
+// toleran errores comunes del reconocimiento de voz en español.
+function assistantReplyVoice(candidatos){
+  for(const cand of candidatos){
+    if(assistantAnswerFor(cand))return;
+  }
+  assistantSay('No estoy seguro de haber entendido 🤔 ¿Puedes repetirlo o escribirlo en el campo de texto?');
+  assistantQuickReplies(ASSISTANT_MENU);
+}
+
+// =============== VOZ DEL ASISTENTE (Web Speech API) ===============
+// Síntesis de voz (texto → voz): lee en voz alta las respuestas del asistente
+// si assistantVoiceOn está activo, con una voz masculina fija (se elige una
+// vez y se reutiliza siempre, en vez de tomar la voz por defecto del sistema
+// que a veces es femenina). Reconocimiento de voz (voz → texto): el botón 🎤
+// dicta directamente al campo de texto y envía el mensaje.
+let cachedMaleVoice=null;
+let voicesReady=false;
+// Voces "Online/Natural/Neural" (Edge, Chrome con voces de Google en la nube)
+// suenan mucho más humanas que las voces locales robóticas del sistema —
+// se priorizan primero. Luego, patrones de nombre típicamente masculinos.
+const QUALITY_HINTS=['online','natural','neural','wavenet','premium'];
+const MALE_VOICE_HINTS=['jorge','diego','pablo','carlos','miguel','enrique','juan','male','hombre','man','alvaro','álvaro','ricardo','fernando','javier','david','jose','josé','tono','gonzalo'];
+const FEMALE_VOICE_HINTS=['female','mujer','woman','mónica','monica','sabina','paulina','helena','elena','laura','lucia','lucía','maría','maria','esperanza','camila'];
+function pickMaleVoice(){
+  const voices=window.speechSynthesis.getVoices()||[];
+  if(!voices.length)return null;
+  const esVoices=voices.filter(v=>/^es/i.test(v.lang));
+  const pool=esVoices.length?esVoices:voices;
+  const isQuality=v=>QUALITY_HINTS.some(h=>v.name.toLowerCase().includes(h));
+  const isMale=v=>MALE_VOICE_HINTS.some(h=>v.name.toLowerCase().includes(h));
+  const isFemale=v=>FEMALE_VOICE_HINTS.some(h=>v.name.toLowerCase().includes(h));
+  // Se pidió voz masculina explícitamente — el género pesa primero; entre
+  // varias voces masculinas, se prefiere la de mejor calidad (menos robótica).
+  // 1) voz de alta calidad Y con patrón masculino
+  let found=pool.find(v=>isQuality(v)&&isMale(v));
+  if(found)return found;
+  // 2) cualquier voz con patrón masculino conocido
+  found=pool.find(isMale);
+  if(found)return found;
+  // 3) si no hay ninguna voz masculina identificable, al menos una de calidad
+  found=pool.find(isQuality);
+  if(found)return found;
+  // 4) cualquier voz en español que no sea claramente femenina
+  found=pool.find(v=>!isFemale(v));
+  if(found)return found;
+  // 5) lo que haya
+  return pool[0];
+}
+function ensureVoicesLoaded(){
+  if(voicesReady)return;
+  const voices=window.speechSynthesis.getVoices();
+  if(voices&&voices.length){
+    cachedMaleVoice=pickMaleVoice();
+    voicesReady=true;
+  }
+}
+if('speechSynthesis' in window){
+  ensureVoicesLoaded();
+  window.speechSynthesis.onvoiceschanged=ensureVoicesLoaded;
+}
+
+function toggleAssistantVoice(){
+  assistantVoiceOn=!assistantVoiceOn;
+  const btn=document.getElementById('assistant-voice-toggle');
+  if(btn){btn.textContent=assistantVoiceOn?'🔊':'🔇';btn.classList.toggle('off',!assistantVoiceOn);}
+  if(!assistantVoiceOn&&'speechSynthesis' in window){window.speechSynthesis.cancel();duckMusicVolume(false);}
+}
+// Convierte el HTML del mensaje en texto hablable: quita etiquetas, agrega
+// pequeñas pausas naturales en comas/puntos, y traduce algunos emojis/símbolos
+// a palabras para que no los pronuncie literalmente (suena más humano).
+function textoParaVoz(html){
+  return html
+    .replace(/<[^>]+>/g,'')
+    .replace(/[🛒🎉📍🗺️✨🔥🚨✅💚🌿😊😄🤔👋🍳🌮🍗🥦🍚🥑]/g,'')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+function assistantSpeak(html){
+  if(!assistantVoiceOn||!('speechSynthesis' in window))return;
+  const text=textoParaVoz(html);
+  if(!text)return;
+  try{
+    ensureVoicesLoaded();
+    window.speechSynthesis.cancel();
+    const utter=new SpeechSynthesisUtterance(text);
+    utter.lang='es-419';
+    utter.rate=0.98;   // ritmo natural, ni apurado ni lento
+    utter.pitch=1;     // tono natural — forzar el pitch hacia abajo sonaba más robótico
+    utter.volume=1;
+    if(cachedMaleVoice)utter.voice=cachedMaleVoice;
+    utter.onstart=()=>duckMusicVolume(true);
+    utter.onend=()=>duckMusicVolume(false);
+    utter.onerror=()=>duckMusicVolume(false);
+    window.speechSynthesis.speak(utter);
+  }catch(err){ /* síntesis no disponible en este navegador */ }
+}
+
+// Variante para el chat con IA en vivo: NO cancela lo que se está hablando —
+// cada llamada se encola automáticamente detrás de la anterior (así es como
+// funciona speechSynthesis.speak() sin cancel() de por medio), logrando que
+// la voz vaya oración por oración al mismo ritmo que el texto va llegando.
+function assistantSpeakChunk(html){
+  if(!assistantVoiceOn||!('speechSynthesis' in window))return;
+  const text=textoParaVoz(html);
+  if(!text)return;
+  try{
+    ensureVoicesLoaded();
+    const utter=new SpeechSynthesisUtterance(text);
+    utter.lang='es-419';
+    utter.rate=1.02;   // levemente más ágil: encadenando oraciones cortas se siente más natural así
+    utter.pitch=1;
+    utter.volume=1;
+    if(cachedMaleVoice)utter.voice=cachedMaleVoice;
+    utter.onstart=()=>duckMusicVolume(true);
+    utter.onend=()=>duckMusicVolume(false);
+    utter.onerror=()=>duckMusicVolume(false);
+    window.speechSynthesis.speak(utter);
+  }catch(err){ /* síntesis no disponible en este navegador */ }
+}
+
+let assistantRecognition=null;
+let assistantListening=false;
+let assistantRecognitionRetried=false;
+function getSpeechRecognition(){
+  return window.SpeechRecognition||window.webkitSpeechRecognition||null;
+}
+function toggleAssistantListening(){
+  const SR=getSpeechRecognition();
+  const micBtn=document.getElementById('assistant-mic-btn');
+  if(!SR){
+    toast('Voz no disponible','Tu navegador no soporta reconocimiento de voz. Prueba con Chrome.','yellow');
+    return;
+  }
+  if(assistantListening){
+    assistantRecognition&&assistantRecognition.stop();
+    return;
+  }
+  assistantRecognition=new SR();
+  assistantRecognitionRetried=false;
+  // es-419 (español latinoamericano genérico) tiene mejor soporte y precisión
+  // en Chrome que variantes muy específicas como es-HN, que a veces ni cargan.
+  assistantRecognition.lang='es-419';
+  assistantRecognition.interimResults=false;
+  assistantRecognition.maxAlternatives=3;
+  assistantRecognition.onstart=()=>{
+    assistantListening=true;
+    if(micBtn)micBtn.classList.add('listening');
+    document.getElementById('assistant-panel').style.display='flex';
+    duckMusicVolume(true,0.02); // casi en silencio: evita que la melodía se cuele en el micrófono y arruine el reconocimiento
+  };
+  assistantRecognition.onresult=(ev)=>{
+    const alternativas=Array.from(ev.results[0]).map(r=>r.transcript).filter(Boolean);
+    const mejor=alternativas[0]||'';
+    const input=document.getElementById('assistant-input');
+    if(input)input.value='';
+    assistantAppendBubble(mejor,true);
+    setTimeout(()=>assistantReplyVoice(alternativas),300);
+  };
+  assistantRecognition.onerror=(ev)=>{
+    const motivos={
+      'no-speech':'No detecté ninguna voz. Intenta hablar más cerca del micrófono.',
+      'audio-capture':'No encontré un micrófono disponible.',
+      'not-allowed':'Necesito permiso para usar el micrófono — revisa los permisos del navegador.',
+    };
+    // Un solo reintento automático en error de red: suele ser un corte breve.
+    if(ev.error==='network'&&!assistantRecognitionRetried){
+      assistantRecognitionRetried=true;
+      toast('Reintentando...','Problema de red momentáneo, probando de nuevo','yellow');
+      setTimeout(()=>{try{assistantRecognition.start();}catch(e){}},600);
+      return;
+    }
+    if(ev.error==='network'){
+      // Esto no es un bug del sitio: el reconocimiento de voz de Chrome manda el
+      // audio a los servidores de Google para procesarlo, así que necesita
+      // internet real incluso estando en localhost. Se explica en el chat (no
+      // solo en un toast que desaparece) para que quede claro y no se pierda,
+      // y se invita a seguir por texto mientras tanto, que funciona igual de bien.
+      assistantSay('🌐 No pude conectarme al servicio de voz de Google — el micrófono necesita internet real para funcionar, aunque el sitio esté en localhost. Revisa la conexión de este equipo. Mientras tanto, puedes escribirme aquí normal y te respondo igual 🙂');
+      return;
+    }
+    toast('No te escuché bien',motivos[ev.error]||'Intenta de nuevo o escribe tu pregunta','yellow');
+  };
+  assistantRecognition.onend=()=>{
+    assistantListening=false;
+    if(micBtn)micBtn.classList.remove('listening');
+    duckMusicVolume(false);
+  };
+  assistantRecognition.start();
+}
+
+// =============== SPLASH INIT ===============
+window.addEventListener('load',async()=>{
+  await recargarTabla();
+  await recargarLimpieza();
+  checkAbrirProductoPorURL(); // si vino de un QR escaneado (?producto=ID), abre esa ficha ya con el catálogo cargado
+  setTimeout(()=>{
+    const logo=document.getElementById('splash-logo');
+    logo.style.opacity='1';logo.style.transform='scale(1)';
+  },100);
+  setTimeout(()=>{document.getElementById('splash-sub').style.opacity='1';},400);
+  setTimeout(()=>{
+    document.getElementById('splash-btn').style.opacity='1';
+    document.getElementById('splash-hint').style.opacity='1';
+  },700);
+  let d='';
+  setInterval(()=>{d=d.length>=3?'':d+'.';document.getElementById('dots').textContent=d;},500);
+  setTimeout(()=>goTo('catalog'),6000);
+});
+
+// Start music on first user interaction (browser autoplay policy)
+document.addEventListener('click',function startOnce(){
+  startMusic();
+  document.removeEventListener('click',startOnce);
+},{once:true});
+
+// =============== ÁREA DE BIENESTAR (consulta guiada con IA) ===============
+// Página aparte del asistente flotante de compras: acá la IA conversa en
+// modo "consulta de bienestar" (más pausado, con reglas de seguridad más
+// estrictas — ver construirSystemPromptBienestar en ia_contexto.php), toma
+// datos de admisión, y al final genera una Ficha de Recomendaciones (NUNCA
+// una receta médica) que se puede guardar en la base de datos.
+
+let bienestarHistorial=[];
+let bienestarPaciente={};
+let bienestarFichaActual=null; // guarda la última ficha generada, para poder guardarla después
+let bienestarEnVivo=false;
+
+function iniciarConsultaBienestar(){
+  const nombre=(document.getElementById('bienestar-nombre').value||'').trim();
+  if(!nombre){toast('Falta tu nombre','Escribe tu nombre para iniciar la consulta','yellow');return;}
+
+  bienestarPaciente={
+    nombre,
+    edad:document.getElementById('bienestar-edad').value||'',
+    condiciones:document.getElementById('bienestar-condiciones').value||'',
+    alergias:document.getElementById('bienestar-alergias').value||''
+  };
+  bienestarHistorial=[];
+
+  document.getElementById('bienestar-admision').style.display='none';
+  document.getElementById('bienestar-consulta').style.display='block';
+
+  const box=document.getElementById('bienestar-mensajes');
+  box.innerHTML='';
+  const saludo=`Hola ${nombre.split(' ')[0]}, soy tu Asistente de Bienestar. Cuéntame, ¿cómo te has sentido últimamente?`;
+  bienestarAgregarBurbuja(saludo,false);
+  bienestarHistorial.push({rol:'asistente',texto:saludo});
+}
+
+function bienestarAgregarBurbuja(texto,esUsuario){
+  const box=document.getElementById('bienestar-mensajes');
+  const bubble=document.createElement('div');
+  bubble.style.cssText=`max-width:80%;padding:10px 14px;border-radius:14px;font-size:.9rem;line-height:1.5;${esUsuario?'align-self:flex-end;background:var(--yellow);color:var(--green);font-weight:700;border-bottom-right-radius:4px;':'align-self:flex-start;background:#fff;color:#333;border:1px solid #e5e7eb;border-bottom-left-radius:4px;'}`;
+  bubble.textContent=texto;
+  box.appendChild(bubble);
+  box.scrollTop=box.scrollHeight;
+  return bubble;
+}
+
+async function bienestarEnviar(){
+  if(bienestarEnVivo)return;
+  const input=document.getElementById('bienestar-input');
+  const texto=(input.value||'').trim();
+  if(!texto)return;
+  input.value='';
+  bienestarAgregarBurbuja(texto,true);
+  bienestarEnVivo=true;
+  input.disabled=true;
+
+  const bubble=bienestarAgregarBurbuja('',false);
+  let textoCompleto='';
+  let vozPendiente='';
+  const box=document.getElementById('bienestar-mensajes');
+  if(assistantVoiceOn&&'speechSynthesis' in window)window.speechSynthesis.cancel();
+
+  try{
+    const res=await fetch('ia_stream.php',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mensaje:texto,historial:bienestarHistorial.slice(-10),modo:'bienestar',paciente:bienestarPaciente})
+    });
+    if(!res.ok||!res.body)throw new Error('Error de red');
+
+    const reader=res.body.getReader();
+    const decoder=new TextDecoder('utf-8');
+    let bufferSSE='';
+    let ultimoRepintado=0;
+
+    while(true){
+      const {value,done}=await reader.read();
+      if(done)break;
+      bufferSSE+=decoder.decode(value,{stream:true});
+      const eventos=bufferSSE.split('\n\n');
+      bufferSSE=eventos.pop();
+      for(const evento of eventos){
+        const linea=evento.trim();
+        if(!linea.startsWith('data:'))continue;
+        const payload=linea.slice(5).trim();
+        if(payload==='[DONE]')continue;
+        let obj;
+        try{obj=JSON.parse(payload);}catch{continue;}
+        if(obj.error){bubble.textContent='No pude conectarme con la IA: '+obj.error;break;}
+        if(obj.delta){
+          textoCompleto+=obj.delta;
+          vozPendiente+=obj.delta;
+          const ahora=performance.now();
+          if(ahora-ultimoRepintado>60){bubble.textContent=textoCompleto;box.scrollTop=box.scrollHeight;ultimoRepintado=ahora;}
+          const corte=vozPendiente.match(/^([\s\S]*?[.!?\n])\s*/);
+          if(corte){assistantSpeakChunk(corte[1]);vozPendiente=vozPendiente.slice(corte[0].length);}
+        }
+      }
+    }
+    bubble.textContent=textoCompleto;
+    box.scrollTop=box.scrollHeight;
+    if(vozPendiente.trim())assistantSpeakChunk(vozPendiente);
+    bienestarHistorial.push({rol:'user',texto});
+    bienestarHistorial.push({rol:'asistente',texto:textoCompleto});
+  }catch(err){
+    bubble.textContent='No pude conectarme con la IA en este momento. Revisa que Ollama esté corriendo.';
+  }
+
+  bienestarEnVivo=false;
+  input.disabled=false;
+  input.focus();
+}
+
+// Igual que el micrófono del asistente flotante, pero manda el texto
+// reconocido directo al campo de esta consulta en vez del chat de compras.
+function bienestarEscuchar(){
+  const SR=getSpeechRecognition();
+  if(!SR){toast('Voz no disponible','Tu navegador no soporta reconocimiento de voz. Prueba con Chrome.','yellow');return;}
+  if(bienestarEnVivo)return;
+  const rec=new SR();
+  rec.lang='es-419';
+  rec.interimResults=false;
+  rec.maxAlternatives=1;
+  const micBtn=document.getElementById('bienestar-mic-btn');
+  rec.onstart=()=>micBtn?.classList.add('listening');
+  rec.onresult=(ev)=>{
+    const texto=ev.results[0][0]?.transcript||'';
+    if(texto){
+      document.getElementById('bienestar-input').value=texto;
+      bienestarEnviar();
+    }
+  };
+  rec.onerror=()=>toast('No se pudo escuchar','Intenta de nuevo o escribe tu mensaje','yellow');
+  rec.onend=()=>micBtn?.classList.remove('listening');
+  rec.start();
+}
+
+async function finalizarConsultaBienestar(){
+  if(bienestarHistorial.length<2){
+    toast('Consulta muy corta','Cuéntale un poco más al asistente antes de finalizar','yellow');
+    return;
+  }
+  document.getElementById('bienestar-consulta').style.display='none';
+  document.getElementById('bienestar-ficha').style.display='block';
+  document.getElementById('bienestar-ficha-contenido').innerHTML='<p style="color:#666;">Generando tu ficha de recomendaciones... esto puede tardar hasta un minuto en modelos locales, no cierres la pestaña.</p>';
+
+  try{
+    const json=await apiCall('ia_ficha_bienestar',{historial:bienestarHistorial,paciente:bienestarPaciente});
+    bienestarFichaActual=json.data;
+    renderizarFichaBienestar(json.data);
+  }catch(err){
+    document.getElementById('bienestar-ficha-contenido').innerHTML='<p style="color:#c00;">No se pudo generar la ficha. Intenta de nuevo.</p>';
+  }
+}
+
+function renderizarFichaBienestar(data){
+  const cont=document.getElementById('bienestar-ficha-contenido');
+  const listaProductos=(arr)=>arr.length
+    ? '<ul style="margin:6px 0 0 18px;padding:0;">'+arr.map(p=>`<li>${p.nombre} — L. ${Number(p.precio).toFixed(2)} (Pasillo ${p.pasillo})</li>`).join('')+'</ul>'
+    : '<p style="color:#999;font-size:.85rem;">Sin sugerencias específicas.</p>';
+
+  cont.innerHTML=`
+    <div style="background:#f0f9f0;border:1px solid #cde8cd;border-radius:10px;padding:14px;margin-bottom:14px;">
+      <b>Resumen:</b> ${data.resumen||'—'}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;">
+        <b style="color:var(--green);">✅ Puedes consumir</b>
+        ${listaProductos(data.productos_recomendados||[])}
+      </div>
+      <div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;">
+        <b style="color:#c00;">⚠️ Mejor evita</b>
+        ${listaProductos(data.productos_evitar||[])}
+      </div>
+    </div>`;
+}
+
+async function guardarConsultaBienestar(){
+  if(!bienestarFichaActual){toast('Nada que guardar','Genera la ficha primero','yellow');return;}
+  const resumenConversacion=bienestarHistorial.map(t=>(t.rol==='user'?'Cliente: ':'Asistente: ')+t.texto).join('\n');
+  try{
+    await apiCall('guardar_consulta_bienestar',{
+      nombre:bienestarPaciente.nombre,
+      edad:bienestarPaciente.edad,
+      condiciones:bienestarPaciente.condiciones,
+      alergias:bienestarPaciente.alergias,
+      resumen_conversacion:resumenConversacion,
+      productos_recomendados:(bienestarFichaActual.productos_recomendados||[]).map(p=>p.nombre),
+      productos_evitar:(bienestarFichaActual.productos_evitar||[]).map(p=>p.nombre),
+      recomendaciones_generales:bienestarFichaActual.resumen||''
+    });
+    toast('Consulta guardada','Tu ficha quedó guardada en el sistema','green');
+  }catch(err){
+    // apiCall ya muestra el toast de error
+  }
+}
+
+</script>
+</body>
+</html>
